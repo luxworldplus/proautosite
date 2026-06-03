@@ -1,0 +1,2667 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-900 text-slate-100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autosite - Infinite Customization, Synced Layouts</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- JSZip for Zip Import/Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom Scrollbar for sleek UI */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+    .monaco-like {
+      font-family: 'Courier New', Courier, monospace;
+      tab-size: 4;
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col overflow-hidden font-sans antialiased text-slate-200">
+
+  <!-- Header -->
+  <header class="bg-slate-800 border-b border-slate-700 h-14 flex items-center justify-between px-6 shrink-0 z-10 shadow-md">
+    <div class="flex items-center space-x-3">
+      <div class="bg-brand-500 text-white p-2 rounded-lg flex items-center justify-center shadow-lg shadow-brand-500/20">
+        <i class="fa-solid fa-laptop-code text-lg"></i>
+      </div>
+      <div>
+        <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+          Autosite <span class="text-xs bg-slate-700 text-slate-300 font-medium px-2 py-0.5 rounded-full border border-slate-600">PRO</span>
+        </h1>
+      </div>
+    </div>
+
+    <!-- Quick Operations & Editor Hide Toggles -->
+    <div class="flex items-center space-x-3">
+      <!-- Toggle Button to show/hide Code Editor panel -->
+      <button onclick="toggleCodeWorkspace()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-2 shadow-lg shadow-indigo-600/20 border border-indigo-500">
+        <i class="fa-solid fa-code" id="toggleCodeIcon"></i> <span id="toggleCodeLabel">Show Code Editor</span>
+      </button>
+
+      <button onclick="openGlobalSettings()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-2 border border-slate-600">
+        <i class="fa-solid fa-sliders text-brand-500"></i> Global Layout & Navbar
+      </button>
+      <div class="h-6 w-[1px] bg-slate-700"></div>
+      <button onclick="triggerImport()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-2 border border-slate-600">
+        <i class="fa-solid fa-file-import text-amber-500"></i> Import ZIP
+      </button>
+      <input type="file" id="importZipFile" accept=".zip" class="hidden" onchange="handleImportZip(event)">
+      
+      <button onclick="exportSiteAsZip()" class="bg-brand-600 hover:bg-brand-500 text-white px-4 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-2 shadow-lg shadow-brand-600/20">
+        <i class="fa-solid fa-file-zipper"></i> Export Website (ZIP)
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container Split -->
+  <div class="flex flex-1 overflow-hidden relative">
+
+    <!-- Re-engineered Left Sidebar: Dual Workspace Tabs (Pages Map VS Element Injectors) -->
+    <aside class="w-80 bg-slate-850 border-r border-slate-700 flex flex-col shrink-0">
+      
+      <!-- Primary Sidebar Navigation Selector (Upgraded to 3-tab layout) -->
+      <div class="flex border-b border-slate-700 bg-slate-800 p-1 shrink-0 space-x-0.5">
+        <button onclick="setLeftSidebarTab('pages')" id="sideTabBtn-pages" class="flex-1 py-2 text-center rounded-lg text-[10px] font-bold transition flex items-center justify-center gap-1 bg-brand-600 text-white" title="Manage Pages Structure">
+          <i class="fa-solid fa-folder-tree"></i> Pages
+        </button>
+        <button onclick="setLeftSidebarTab('templates')" id="sideTabBtn-templates" class="flex-1 py-2 text-center rounded-lg text-[10px] font-bold transition flex items-center justify-center gap-1 text-slate-400 hover:text-white hover:bg-slate-700/50" title="Explore Layout Templates">
+          <i class="fa-solid fa-cubes"></i> Templates
+        </button>
+        <button onclick="setLeftSidebarTab('inject')" id="sideTabBtn-inject" class="flex-1 py-2 text-center rounded-lg text-[10px] font-bold transition flex items-center justify-center gap-1 text-slate-400 hover:text-white hover:bg-slate-700/50" title="Inject elements at cursor">
+          <i class="fa-solid fa-cubes-stacked"></i> Injector
+        </button>
+      </div>
+
+      <!-- WORKSPACE 1: Pages List (Visible by Default) -->
+      <div id="sideContent-pages" class="flex-1 flex flex-col overflow-hidden">
+        <div class="p-4 border-b border-slate-700 flex items-center justify-between bg-slate-800/20">
+          <h2 class="text-xs font-semibold tracking-wider text-slate-400 uppercase">My Website Tree</h2>
+          <button onclick="openNewPageModal()" class="text-[11px] bg-brand-600 hover:bg-brand-500 text-white px-2.5 py-1 rounded font-medium transition flex items-center gap-1">
+            <i class="fa-solid fa-plus"></i> New Page
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-3 space-y-2" id="pagesContainer">
+          <!-- Dynamically injected -->
+        </div>
+      </div>
+
+      <!-- WORKSPACE 2: Professional Templates Store Bar -->
+      <div id="sideContent-templates" class="flex-1 flex flex-col overflow-hidden hidden">
+        <div class="p-4 border-b border-slate-700 bg-slate-800/20">
+          <h2 class="text-xs font-semibold tracking-wider text-slate-400 uppercase">Preset Website Templates</h2>
+          <p class="text-[10px] text-slate-500 mt-0.5">Spin up a gorgeous pre-made page layout instantly.</p>
+          <div class="mt-2 relative">
+            <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center text-slate-500 text-xs">
+              <i class="fa-solid fa-magnifying-glass"></i>
+            </span>
+            <input type="text" id="templateSearch" oninput="filterTemplates()" placeholder="Search templates..." class="w-full bg-slate-900 border border-slate-700 rounded-md py-1 px-2 pl-8 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500">
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-3 space-y-3" id="templatesListContainer">
+          <!-- Dynamic Templates list injected here -->
+        </div>
+      </div>
+
+      <!-- WORKSPACE 3: Visual Elements Injector Panel -->
+      <div id="sideContent-inject" class="flex-1 flex flex-col overflow-hidden hidden">
+        <div class="p-4 border-b border-slate-700 bg-slate-800/20">
+          <h2 class="text-xs font-semibold tracking-wider text-slate-400 uppercase">Visual Asset & Text Injector</h2>
+          <p class="text-[10px] text-slate-500 mt-0.5">Inject customized styled code directly at editor cursor position.</p>
+        </div>
+
+        <!-- Sub-Tabs inside the Injector Sidebar Column -->
+        <div class="flex border-b border-slate-700 shrink-0 text-center text-[10px] bg-slate-900/40">
+          <button onclick="setSidebarInjectorTab('img')" id="sideInjTab-img" class="flex-1 py-2 font-bold text-white border-b-2 border-brand-500">📷 Img</button>
+          <button onclick="setSidebarInjectorTab('embed')" id="sideInjTab-embed" class="flex-1 py-2 font-bold text-slate-400 hover:text-white">🌐 Embed</button>
+          <button onclick="setSidebarInjectorTab('text')" id="sideInjTab-text" class="flex-1 py-2 font-bold text-slate-400 hover:text-white">✍️ Text</button>
+          <button onclick="setSidebarInjectorTab('buttons')" id="sideInjTab-buttons" class="flex-1 py-2 font-bold text-slate-400 hover:text-white">🔘 Buttons</button>
+          <button onclick="setSidebarInjectorTab('code')" id="sideInjTab-code" class="flex-1 py-2 font-bold text-slate-400 hover:text-white">💻 Code</button>
+        </div>
+
+        <!-- Sub-Panel Inner Content -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-4">
+          
+          <!-- 1. Image Base64 -->
+          <div id="sideInjPanel-img" class="space-y-3">
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Local Image File</label>
+              <input type="file" id="localImageUploader" onchange="processImageBase64(event)" accept="image/*" class="w-full text-xs text-slate-300 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-bold file:bg-slate-700 file:text-slate-200 hover:file:bg-slate-600 cursor-pointer">
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Alignment</label>
+              <select id="imageAlign" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none focus:border-brand-500">
+                <option value="center">Center Block</option>
+                <option value="left">Left Block</option>
+                <option value="right">Right Block</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Corner Rounding</label>
+              <select id="imageRounding" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none focus:border-brand-500">
+                <option value="rounded-xl">Large Corners</option>
+                <option value="rounded-none">Sharp Corners (None)</option>
+                <option value="rounded-full">Circular (Full)</option>
+              </select>
+            </div>
+            <button onclick="injectBase64Image()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2 rounded transition flex items-center justify-center gap-1.5 shadow">
+              <i class="fa-solid fa-circle-plus"></i> Inject Image Element
+            </button>
+          </div>
+
+          <!-- 2. Web Inline Embed -->
+          <div id="sideInjPanel-embed" class="space-y-3 hidden">
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">URL Address</label>
+              <input type="text" id="inlineEmbedUrl" placeholder="https://wikipedia.org" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none focus:border-brand-500">
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Width</label>
+                <input type="text" id="inlineEmbedWidth" value="100%" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Height</label>
+                <input type="text" id="inlineEmbedHeight" value="400px" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none">
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Alignment</label>
+              <select id="inlineEmbedAlign" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none focus:border-brand-500">
+                <option value="center">Center</option>
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+              </select>
+            </div>
+            <button onclick="injectInlineEmbed()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2 rounded transition flex items-center justify-center gap-1.5 shadow">
+              <i class="fa-solid fa-circle-plus"></i> Inject Embed Widget
+            </button>
+          </div>
+
+          <!-- 3. Stylized Text Block -->
+          <div id="sideInjPanel-text" class="space-y-3 hidden">
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Content Text</label>
+              <input type="text" id="stylizedTextVal" value="Stunning Custom Headline" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none focus:border-brand-500">
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Google Font Style</label>
+              <select id="stylizedTextFont" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none focus:border-brand-500">
+                <option value="'Poppins', sans-serif">Poppins (Sans)</option>
+                <option value="'Playfair Display', serif">Playfair (Elegant Serif)</option>
+                <option value="'Pacifico', cursive">Pacifico (Handwritten)</option>
+                <option value="'Orbitron', sans-serif">Orbitron (Sci-Fi)</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2 bg-slate-900 p-2 rounded border border-slate-750">
+              <div>
+                <label class="block text-[9px] uppercase font-bold text-slate-400 mb-1">Text Color</label>
+                <input type="color" id="stylizedTextColor" value="#3b82f6" class="h-8 w-full bg-slate-950 border border-slate-700 rounded cursor-pointer p-0">
+              </div>
+              <div>
+                <label class="block text-[9px] uppercase font-bold text-slate-400 mb-1">Highlight Color</label>
+                <input type="color" id="stylizedTextBg" value="#fef08a" class="h-8 w-full bg-slate-950 border border-slate-700 rounded cursor-pointer p-0">
+              </div>
+            </div>
+            <div class="flex items-center space-x-2">
+              <input type="checkbox" id="stylizedTextBgNone" onchange="toggleHighlightDisable()" class="rounded bg-slate-950 border-slate-700 text-brand-500 focus:ring-0">
+              <label for="stylizedTextBgNone" class="text-[10px] font-semibold text-slate-300">No Highlight (Transparent Background)</label>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Alignment</label>
+                <select id="stylizedTextAlign" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none">
+                  <option value="center">Center</option>
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Font Size</label>
+                <select id="stylizedTextSize" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none">
+                  <option value="text-3xl">3XL (Large)</option>
+                  <option value="text-5xl">5XL (Huge)</option>
+                  <option value="text-xl">XL (Medium)</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">URL Mode Link (Optional)</label>
+              <input type="text" id="stylizedTextUrl" placeholder="index.html or external link" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none focus:border-brand-500">
+            </div>
+            <button onclick="injectStylizedText()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2 rounded transition flex items-center justify-center gap-1.5 shadow">
+              <i class="fa-solid fa-circle-plus"></i> Inject Styled Text
+            </button>
+          </div>
+
+          <!-- 4. Dynamic Action Button Injector -->
+          <div id="sideInjPanel-buttons" class="space-y-3 hidden">
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Button Text Label</label>
+              <input type="text" id="btnLabel" value="Learn More" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Link Destination Type</label>
+              <select id="btnLinkType" onchange="toggleBtnLinkTarget()" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none">
+                <option value="page">Site Page Redirection</option>
+                <option value="url">External / Custom URL Link</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1" id="btnLinkTargetLabel">Select Site Page</label>
+              <select id="btnLinkTargetPage" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none">
+                <!-- Populated dynamically via JS -->
+              </select>
+              <input type="text" id="btnLinkTargetUrl" placeholder="https://example.com" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none hidden">
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Alignment</label>
+              <select id="btnAlign" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none">
+                <option value="center">Center Block</option>
+                <option value="left">Left Block</option>
+                <option value="right">Right Block</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Theme Color Styling</label>
+              <select id="btnTheme" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none">
+                <option value="brand">Brand Accent</option>
+                <option value="emerald">Emerald Green</option>
+                <option value="indigo">Indigo Purple</option>
+                <option value="amber">Amber Orange</option>
+              </select>
+            </div>
+            <button onclick="injectActionButton()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2 rounded transition flex items-center justify-center gap-1.5 shadow">
+              <i class="fa-solid fa-circle-plus"></i> Inject Action Button
+            </button>
+          </div>
+
+          <!-- 5. Raw Code / Custom Non-Sandboxed Embed -->
+          <div id="sideInjPanel-code" class="space-y-3 hidden">
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Raw HTML / Full Page Code</label>
+              <textarea id="rawEmbedCode" rows="6" placeholder="<iframe src='https://...' width='560' height='315'></iframe> or paste full HTML here..." class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 font-mono focus:outline-none focus:border-brand-500 resize-none" spellcheck="false"></textarea>
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Render Container Type</label>
+              <select id="rawEmbedType" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none focus:border-brand-500">
+                <option value="iframe">Isolated Iframe (Recommended for games & full HTML pages)</option>
+                <option value="inline">Inline Block (Simple snippet tag insertions)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Alignment</label>
+              <select id="rawEmbedAlign" class="w-full bg-slate-900 border border-slate-700 rounded text-xs p-2 text-slate-200 focus:outline-none focus:border-brand-500">
+                <option value="center">Center</option>
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+              </select>
+            </div>
+            <button onclick="injectRawEmbedCode()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2 rounded transition flex items-center justify-center gap-1.5 shadow">
+              <i class="fa-solid fa-square-plus"></i> Inject Raw Embed Code
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Sidebar Status -->
+      <div class="p-3 border-t border-slate-700 bg-slate-800/40 text-[10px] text-slate-400 flex flex-col gap-1.5 shrink-0">
+        <div class="flex items-center justify-between">
+          <span>Total Pages: <span id="statTotalPages" class="font-bold text-slate-200">0</span></span>
+          <span>Layout: <span id="statNavStyle" class="font-bold text-brand-500">Top</span></span>
+        </div>
+        <div class="flex items-center justify-between border-t border-slate-700/40 pt-1.5">
+          <span>In-Memory Auto-Save Locked</span>
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Workspace Split: Code Editor / Visual Preview -->
+    <main class="flex-1 flex flex-col md:flex-row overflow-hidden bg-slate-900">
+      
+      <!-- Left side of main: Code Workspace (Width toggled dynamically by the special header button) -->
+      <div id="codeWorkspacePanel" class="w-full md:w-1/2 flex flex-col border-r border-slate-700 bg-slate-800 transition-all duration-300 hidden">
+        <!-- Editor Toolbar & Page Info -->
+        <div class="h-12 border-b border-slate-700 px-4 flex items-center justify-between shrink-0 bg-slate-850">
+          <div class="flex items-center space-x-2">
+            <span class="text-xs font-semibold bg-slate-700 text-slate-300 px-2 py-1 rounded" id="currentPageTypeBadge">HTML</span>
+            <span class="text-sm font-semibold text-white truncate max-w-[150px]" id="currentEditingPageTitle">Loading...</span>
+          </div>
+
+          <!-- Mode Selectors (HTML / CSS / JS) -->
+          <div class="flex bg-slate-900 p-0.5 rounded-lg border border-slate-700" id="editorTabContainer">
+            <button onclick="setEditorTab('html')" id="tabBtn-html" class="px-3 py-1 rounded-md text-xs font-medium transition bg-brand-500 text-white">HTML</button>
+            <button onclick="setEditorTab('css')" id="tabBtn-css" class="px-3 py-1 rounded-md text-xs font-medium transition text-slate-400 hover:text-white">CSS</button>
+            <button onclick="setEditorTab('js')" id="tabBtn-js" class="px-3 py-1 rounded-md text-xs font-medium transition text-slate-400 hover:text-white">JS</button>
+          </div>
+        </div>
+
+        <!-- Codes textareas -->
+        <div class="flex-1 flex flex-col relative overflow-hidden">
+          
+          <!-- Normal Custom Editor Frame -->
+          <div id="codeEditorsWrapper" class="h-full w-full relative">
+            <textarea id="htmlEditor" oninput="onCodeChange()" class="absolute inset-0 w-full h-full bg-slate-900 text-slate-100 p-4 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-brand-500 resize-none monaco-like leading-relaxed" placeholder="<!-- Write your page HTML here -->" spellcheck="false"></textarea>
+            <textarea id="cssEditor" oninput="onCodeChange()" class="absolute inset-0 w-full h-full bg-slate-900 text-slate-100 p-4 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-brand-500 resize-none monaco-like leading-relaxed hidden" placeholder="/* Write custom CSS specifically for this page */" spellcheck="false"></textarea>
+            <textarea id="jsEditor" oninput="onCodeChange()" class="absolute inset-0 w-full h-full bg-slate-900 text-slate-100 p-4 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-brand-500 resize-none monaco-like leading-relaxed hidden" placeholder="// Write custom Javascript for this page (runs on load)" spellcheck="false"></textarea>
+          </div>
+
+          <!-- Display Overlay if page is External Link or Embed -->
+          <div id="specialPageOverlay" class="absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center p-6 text-center space-y-4 hidden z-10">
+            <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center text-brand-500 text-2xl">
+              <i id="overlayIcon" class="fa-solid fa-link"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-white" id="overlayTitle">External Link Page</h3>
+              <p class="text-xs text-slate-400 max-w-sm mt-1" id="overlayDesc">This page redirects the user instantly or embeds third-party content. Code generation is disabled.</p>
+            </div>
+            <div class="w-full max-w-sm text-left">
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Target Action Address</label>
+              <input type="text" id="specialPageUrlInput" oninput="onSpecialUrlChange()" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-brand-500" placeholder="https://example.com">
+            </div>
+          </div>
+        </div>
+
+        <!-- Help bar with static snippets -->
+        <div class="h-9 border-t border-slate-700 bg-slate-850 px-4 flex items-center justify-between text-xs text-slate-400 shrink-0">
+          <div class="flex items-center space-x-3">
+            <button onclick="injectSnippet('grid')" class="hover:text-white transition"><i class="fa-solid fa-table-cells-large text-brand-500"></i> Hero Grid</button>
+            <button onclick="injectSnippet('card')" class="hover:text-white transition"><i class="fa-solid fa-square-rss text-emerald-500"></i> Card</button>
+            <button onclick="injectSnippet('contact')" class="hover:text-white transition"><i class="fa-solid fa-envelope text-indigo-500"></i> Form</button>
+          </div>
+          <span>Active Codebase Frame</span>
+        </div>
+      </div>
+
+      <!-- Right side of main: Interactive Live Preview with Viewport toggles -->
+      <div class="flex-1 flex flex-col bg-slate-950 relative">
+        <div class="h-12 border-b border-slate-700 px-4 flex items-center justify-between bg-slate-900 shrink-0">
+          <div class="flex items-center space-x-2">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-xs font-semibold uppercase tracking-widest text-slate-400">Live Preview Sandbox</span>
+          </div>
+
+          <!-- Viewport Controls & Pop-out Tab Option -->
+          <div class="flex items-center space-x-2">
+            <button onclick="previewInAboutBlank()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 border border-slate-700" title="Open in fully decoupled external browser tab">
+              <i class="fa-solid fa-arrow-up-right-from-square text-sky-400"></i> Pop-out Tab
+            </button>
+            <div class="flex bg-slate-800 p-0.5 rounded-lg border border-slate-700">
+              <button onclick="setViewport('desktop')" id="vp-desktop" class="p-1 px-2.5 rounded-md text-xs font-medium transition bg-slate-700 text-white" title="Desktop View"><i class="fa-solid fa-desktop"></i></button>
+              <button onclick="setViewport('tablet')" id="vp-tablet" class="p-1 px-2.5 rounded-md text-xs font-medium transition text-slate-400 hover:text-white" title="Tablet View"><i class="fa-solid fa-tablet-screen-button"></i></button>
+              <button onclick="setViewport('mobile')" id="vp-mobile" class="p-1 px-2.5 rounded-md text-xs font-medium transition text-slate-400 hover:text-white" title="Mobile View"><i class="fa-solid fa-mobile-screen-button"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- The actual interactive environment -->
+        <div class="flex-1 p-4 flex items-center justify-center overflow-auto" id="previewContainer">
+          <div id="previewFrameWrapper" class="w-full h-full bg-white rounded-lg shadow-2xl transition-all duration-300 overflow-hidden relative">
+            <iframe id="livePreviewIframe" class="w-full h-full bg-white border-0"></iframe>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- MODAL: GLOBAL BRANDING & NAVIGATION CONFIGURATION -->
+  <div id="modalGlobalSettings" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden transition-opacity duration-200">
+    <div class="bg-slate-800 border border-slate-700 rounded-xl shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto flex flex-col">
+      <div class="p-5 border-b border-slate-700 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i class="fa-solid fa-earth-americas text-brand-500"></i> Global Branding & Layout
+        </h3>
+        <button onclick="closeGlobalSettings()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="p-5 space-y-4 flex-1">
+        
+        <!-- Branding Options -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-700 pb-1">Site Identity</h4>
+          
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Brand Name</label>
+              <input type="text" id="globalBrandName" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-brand-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Accent Theme Color</label>
+              <div class="flex items-center space-x-2">
+                <input type="color" id="globalAccentColor" class="h-8 w-12 bg-slate-900 border border-slate-700 rounded cursor-pointer">
+                <span class="text-xs text-slate-400 font-mono" id="accentColorHex">#0ea5e9</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Logo URL (Optional)</label>
+              <input type="text" id="globalLogoUrl" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-brand-500" placeholder="https://... / leave blank for text logo">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Favicon URL</label>
+              <input type="text" id="globalFavicon" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-brand-500" placeholder="https://example.com/favicon.ico">
+            </div>
+          </div>
+
+          <!-- Option to toggle brand text display next to logo image -->
+          <div class="bg-slate-900 p-3 rounded border border-slate-700 flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-white block">Display Brand Name with Logo Image</span>
+              <span class="text-xs text-slate-400">Show the brand name text right next to your logo image</span>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="globalShowBrandTextWithLogo" class="sr-only peer">
+              <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Navigation Bar Colors -->
+        <div class="space-y-3 bg-slate-900/50 p-3 rounded-lg border border-slate-700">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-700 pb-1 flex items-center justify-between">
+            <span>Navigation Color Configuration</span>
+            <button onclick="matchNavbarToAccentColor()" class="bg-brand-600 hover:bg-brand-500 text-white text-[10px] px-2 py-0.5 rounded transition">
+              ✨ Match with Logo/Accent
+            </button>
+          </h4>
+          
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Navbar Background</label>
+              <input type="color" id="navColorBg" class="h-8 w-full bg-slate-950 border border-slate-700 rounded cursor-pointer">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Navbar Text</label>
+              <input type="color" id="navColorText" class="h-8 w-full bg-slate-950 border border-slate-700 rounded cursor-pointer">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Active Tab Highlight</label>
+              <input type="color" id="navColorActive" class="h-8 w-full bg-slate-950 border border-slate-700 rounded cursor-pointer">
+            </div>
+          </div>
+          <div class="flex items-center space-x-2 mt-2">
+            <input type="checkbox" id="useCustomColors" class="rounded bg-slate-950 border-slate-700 text-brand-500 focus:ring-0">
+            <label for="useCustomColors" class="text-xs text-slate-300">Override theme with these custom colors</label>
+          </div>
+        </div>
+
+        <!-- Navigation Styling Layouts -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-700 pb-1">Navigation Layout</h4>
+          
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-2">Navigation Type Position</label>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="flex items-center p-3 rounded bg-slate-900 border border-slate-700 cursor-pointer hover:border-slate-600 transition">
+                <input type="radio" name="globalNavPosition" value="top" class="text-brand-500 focus:ring-0 mr-3">
+                <div>
+                  <span class="text-sm font-medium text-white block">Top Navigation Bar</span>
+                  <span class="text-xs text-slate-400">Classic horizontal layout</span>
+                </div>
+              </label>
+              <label class="flex items-center p-3 rounded bg-slate-900 border border-slate-700 cursor-pointer hover:border-slate-600 transition">
+                <input type="radio" name="globalNavPosition" value="side" class="text-brand-500 focus:ring-0 mr-3">
+                <div>
+                  <span class="text-sm font-medium text-white block">Side Navigation Panel</span>
+                  <span class="text-xs text-slate-400">Modern sidebar layout</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Navigation Styling Theme</label>
+              <select id="globalNavStyle" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-brand-500">
+                <option value="slate">Dark Slate Theme (Default)</option>
+                <option value="white">Light Clean Theme</option>
+                <option value="accent">Color Accent Backdrop</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Global Base Font</label>
+              <select id="globalFont" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-brand-500">
+                <option value="system-ui, sans-serif">Standard Sans-Serif</option>
+                <option value="Georgia, serif">Classic Serif (Georgia)</option>
+                <option value="monospace">Developer Monospace</option>
+                <option value="'Poppins', sans-serif">Modern Rounded (Poppins)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bg-slate-905 p-3 rounded border border-slate-700">
+            <label class="block text-xs font-bold text-white mb-1.5">Global Default Width & Alignment (Fallback)</label>
+            <select id="globalContentAlignment" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-brand-500">
+              <option value="full">Full Width (Unwrapped Edge-to-Edge)</option>
+              <option value="centered">Centered Max-Width Container (Balanced & Centered)</option>
+              <option value="left">Left-Aligned Max-Width Container</option>
+              <option value="right">Right-Aligned Max-Width Container</option>
+            </select>
+            <span class="text-[10px] text-slate-400 mt-1 block">Default fallback content setting if a specific page has no custom alignment set.</span>
+          </div>
+        </div>
+
+        <!-- Global Header Injector -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-700 pb-1">Advanced Injection</h4>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Global Header Scripts / Styles (Injected into head)</label>
+            <textarea id="globalHead" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-xs text-slate-300 font-mono focus:outline-none focus:border-brand-500 h-20 resize-none" placeholder="<!-- E.g. <script src='https://cdn.jsdelivr.net/npm/chart.js'></script> -->"></textarea>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="p-5 border-t border-slate-700 flex justify-end space-x-3 bg-slate-850">
+        <button onclick="closeGlobalSettings()" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-4 py-2 rounded text-sm font-semibold transition">Cancel</button>
+        <button onclick="saveGlobalSettings()" class="bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded text-sm font-semibold transition">Save Global Configuration</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PAGE CONFIGURATION (CREATE / EDIT) -->
+  <div id="modalPageConfig" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden transition-opacity duration-200">
+    <div class="bg-slate-800 border border-slate-700 rounded-xl shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="p-5 border-b border-slate-700 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white flex items-center gap-2" id="pageModalTitle">
+          <i class="fa-solid fa-file-signature text-brand-500"></i> Configure Page
+        </h3>
+        <button onclick="closePageModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+        <input type="hidden" id="pageConfigId">
+
+        <!-- Title -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Page Title</label>
+          <input type="text" id="pageConfigTitle" oninput="autoGenerateSlug()" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-brand-500" placeholder="e.g. Services">
+        </div>
+
+        <!-- Slug (URL filename) -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">URL Filename (Slug)</label>
+          <div class="relative flex items-center">
+            <input type="text" id="pageConfigSlug" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-brand-500" placeholder="services">
+            <span class="absolute right-3 text-xs text-slate-500 font-mono">.html</span>
+          </div>
+        </div>
+
+        <!-- Page Type Option (Modified with category option) -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Page Behavior Type</label>
+          <select id="pageConfigType" onchange="togglePageTypeConfig()" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-brand-500">
+            <option value="normal">Standard Document (HTML/CSS/JS)</option>
+            <option value="category">Menu Category Folder (Dropdown parent; does not link to any page)</option>
+            <option value="embed">Full Page Embed (External URL / Maps / Document iframe)</option>
+            <option value="link">Direct External Link (Redirect on Menu click)</option>
+          </select>
+        </div>
+
+        <!-- Page Alignment (Page-Level setting that auto-packs into ZIP!) -->
+        <div id="pageConfigAlignmentGroup">
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Page Content Alignment</label>
+          <select id="pageConfigAlignment" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-brand-500">
+            <option value="full">Full Width (Edge-to-Edge)</option>
+            <option value="centered">Centered Max-Width Container</option>
+            <option value="left">Left-Aligned Max-Width Container</option>
+            <option value="right">Right-Aligned Max-Width Container</option>
+          </select>
+        </div>
+
+        <!-- Hierarchy / Subpage settings -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Parent Hierarchy (Make Subpage)</label>
+          <select id="pageConfigParent" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-brand-500">
+            <option value="">None (Top-Level Page)</option>
+            <!-- Injected list of other top level pages -->
+          </select>
+        </div>
+
+        <!-- Custom URL Input (Conditional for Link/Embed types) -->
+        <div id="pageConfigUrlGroup" class="hidden">
+          <label class="block text-xs font-semibold text-slate-300 mb-1" id="pageConfigUrlLabel">Destination / Embed URL</label>
+          <input type="text" id="pageConfigUrl" class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-brand-500" placeholder="https://example.com">
+        </div>
+
+        <!-- Options: Hide Page from Navigation -->
+        <div class="bg-slate-900 p-3 rounded border border-slate-700 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold text-white block">Hide Page from Navigation</span>
+            <span class="text-xs text-slate-400">Keep page active but do not show in menu</span>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="pageConfigHidden" class="sr-only peer">
+            <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+          </label>
+        </div>
+
+      </div>
+
+      <div class="p-5 border-t border-slate-700 flex justify-between space-x-3 bg-slate-850">
+        <button id="pageConfigDeleteBtn" onclick="deleteCurrentPage()" class="bg-rose-900/40 border border-rose-700/50 hover:bg-rose-700 text-rose-200 px-3 py-2 rounded text-sm font-semibold transition">
+          <i class="fa-solid fa-trash-can mr-1"></i> Delete Page
+        </button>
+        <div class="flex space-x-2">
+          <button onclick="closePageModal()" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-4 py-2 rounded text-sm font-semibold transition">Cancel</button>
+          <button onclick="savePageConfiguration()" class="bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded text-sm font-semibold transition">Save Page</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM BOX (Replaces browser-native confirm alerts) -->
+  <div id="customConfirmBox" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-slate-800 border border-slate-700 rounded-xl shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
+      <div id="confirmIconBox" class="w-12 h-12 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center text-xl mx-auto">
+        <i class="fa-solid fa-circle-exclamation animate-pulse"></i>
+      </div>
+      <div>
+        <h4 id="confirmTitle" class="text-base font-bold text-white">Overwrite Layout Content?</h4>
+        <p id="confirmMessage" class="text-xs text-slate-400 mt-1">This operation will completely clear out the active workspace HTML and CSS styles.</p>
+      </div>
+      <div class="flex space-x-3">
+        <button onclick="closeConfirm(false)" class="bg-slate-700 hover:bg-slate-600 text-slate-300 flex-1 py-2 rounded-lg text-sm font-semibold transition">Cancel Action</button>
+        <button onclick="closeConfirm(true)" class="bg-rose-600 hover:bg-rose-500 text-white flex-1 py-2 rounded-lg text-sm font-semibold transition shadow-lg shadow-rose-600/20">Overwrite Page</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NOTIFICATIONS / MESSAGE BOX -->
+  <div id="customAlertBox" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-slate-800 border border-slate-700 rounded-xl shadow-2xl max-w-sm w-full p-6 text-center space-y-4">
+      <div id="alertIconBox" class="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center text-xl mx-auto">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+      <div>
+        <h4 id="alertTitle" class="text-base font-bold text-white">Action Completed</h4>
+        <p id="alertMessage" class="text-xs text-slate-400 mt-1">Details about the operations appear here.</p>
+      </div>
+      <button onclick="closeAlert()" class="bg-slate-700 hover:bg-slate-600 text-white w-full py-2.5 rounded-lg text-sm font-semibold transition">Acknowledge</button>
+    </div>
+  </div>
+
+  <!-- Custom Javascript Engine -->
+  <script>
+    // Templates Library Dataset
+    const templateLibrary = [
+      {
+        id: "portfolio-template",
+        title: "Developer Portfolio",
+        icon: "fa-briefcase text-sky-400",
+        category: "Portfolio",
+        description: "Professional multi-section developer landing page with project listings and modern contact form.",
+        contentAlignment: "centered",
+        html: `<!-- Aesthetic Developer Profile Header -->
+<header class="py-12 text-center border-b border-slate-200">
+  <div class="w-24 h-24 rounded-full bg-indigo-100 flex items-center justify-center mx-auto mb-4 border-2 border-indigo-500">
+    <i class="fa-solid fa-user text-4xl text-indigo-500"></i>
+  </div>
+  <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Alex Rivera</h1>
+  <p class="text-indigo-600 font-medium text-sm mt-1 uppercase tracking-wider">Senior Frontend Engineer & Designer</p>
+  <div class="flex justify-center gap-3 mt-4">
+    <a href="#" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 transition flex items-center justify-center text-slate-600"><i class="fa-brands fa-github"></i></a>
+    <a href="#" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 transition flex items-center justify-center text-slate-600"><i class="fa-brands fa-linkedin-in"></i></a>
+    <a href="#" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 transition flex items-center justify-center text-slate-600"><i class="fa-solid fa-envelope"></i></a>
+  </div>
+</header>
+
+<!-- Projects Display Grid -->
+<section class="py-12">
+  <h2 class="text-2xl font-bold text-slate-900 mb-8 text-center flex items-center justify-center gap-2">
+    <i class="fa-solid fa-folder-open text-indigo-500"></i> Featured Engineering Works
+  </h2>
+  
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <!-- Card 1 -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden">
+      <div class="h-32 bg-indigo-500 flex items-center justify-center text-white text-3xl font-bold">
+        <i class="fa-solid fa-layer-group"></i>
+      </div>
+      <div class="p-5">
+        <span class="text-xs font-bold text-indigo-600 uppercase tracking-widest block mb-1">Architecture</span>
+        <h3 class="text-lg font-bold text-slate-900 mb-1">Canvas Editor Core</h3>
+        <p class="text-slate-500 text-xs mb-4 leading-relaxed">Advanced state-driven layout engine designed with isolated component hierarchies.</p>
+        <div class="flex flex-wrap gap-1">
+          <span class="bg-slate-100 text-slate-600 text-[10px] px-2 py-0.5 rounded font-mono">React</span>
+          <span class="bg-slate-100 text-slate-600 text-[10px] px-2 py-0.5 rounded font-mono">Tailwind</span>
+        </div>
+      </div>
+    </div>
+    <!-- Card 2 -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden">
+      <div class="h-32 bg-emerald-500 flex items-center justify-center text-white text-3xl font-bold">
+        <i class="fa-solid fa-chart-line"></i>
+      </div>
+      <div class="p-5">
+        <span class="text-xs font-bold text-emerald-600 uppercase tracking-widest block mb-1">Data Visuals</span>
+        <h3 class="text-lg font-bold text-slate-900 mb-1">Analytic Portal</h3>
+        <p class="text-slate-500 text-xs mb-4 leading-relaxed">Responsive financial metrics dashboards mapping live data streams inside canvas frameworks.</p>
+        <div class="flex flex-wrap gap-1">
+          <span class="bg-slate-100 text-slate-600 text-[10px] px-2 py-0.5 rounded font-mono">D3.js</span>
+          <span class="bg-slate-100 text-slate-600 text-[10px] px-2 py-0.5 rounded font-mono">TypeScript</span>
+        </div>
+      </div>
+    </div>
+    <!-- Card 3 -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden">
+      <div class="h-32 bg-sky-500 flex items-center justify-center text-white text-3xl font-bold">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+      </div>
+      <div class="p-5">
+        <span class="text-xs font-bold text-sky-600 uppercase tracking-widest block mb-1">Infrastructure</span>
+        <h3 class="text-lg font-bold text-slate-900 mb-1">Micro-Deployments</h3>
+        <p class="text-slate-500 text-xs mb-4 leading-relaxed">Stateless micro-deployment triggers bundling static content instantly into ZIP formats.</p>
+        <div class="flex flex-wrap gap-1">
+          <span class="bg-slate-100 text-slate-600 text-[10px] px-2 py-0.5 rounded font-mono">JSZip</span>
+          <span class="bg-slate-100 text-slate-600 text-[10px] px-2 py-0.5 rounded font-mono">REST API</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>`,
+        css: `header img { border-color: var(--accent-theme); }`,
+        js: `console.log("Portfolio template loaded successfully!");`
+      },
+      {
+        id: "blog-template",
+        title: "Editorial Blog",
+        icon: "fa-newspaper text-emerald-400",
+        category: "Articles",
+        description: "Elegant grid layout featuring wide featured post, dual feed columns, and custom subscription inputs.",
+        contentAlignment: "centered",
+        html: `<!-- Blog Feature Banner -->
+<section class="py-12">
+  <div class="bg-slate-900 text-white rounded-2xl overflow-hidden shadow-lg grid grid-cols-1 lg:grid-cols-2">
+    <div class="h-64 lg:h-auto bg-gradient-to-tr from-indigo-600 to-sky-500 flex items-center justify-center p-8">
+      <i class="fa-solid fa-terminal text-7xl text-white/50"></i>
+    </div>
+    <div class="p-8 lg:p-12 flex flex-col justify-center space-y-4">
+      <span class="bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 self-start px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase">Feature Article</span>
+      <h2 class="text-2xl lg:text-3xl font-black tracking-tight leading-snug">The Architectural Shift to Dynamic Document Management</h2>
+      <p class="text-slate-300 text-sm leading-relaxed">Analyzing modern layout bundlers, stateless sandboxes, and interactive ZIP compilation strategies that optimize local data states directly within the user browser runtime.</p>
+      <div class="flex items-center gap-3 pt-2">
+        <div class="w-10 h-10 rounded-full bg-slate-700"></div>
+        <div>
+          <h4 class="text-sm font-bold">Diana Vance</h4>
+          <span class="text-xs text-slate-400">June 2026 • 8 Min Read</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Blog Columns Feed Grid -->
+<section class="py-12 border-t border-slate-200">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+    <!-- Article Card -->
+    <article class="space-y-3">
+      <div class="h-48 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400"><i class="fa-regular fa-image text-4xl"></i></div>
+      <div class="space-y-1">
+        <span class="text-xs font-bold text-emerald-600 uppercase tracking-widest">Engineering</span>
+        <h3 class="text-xl font-bold text-slate-900 hover:text-indigo-600 transition cursor-pointer">Designing Responsive Navigation Structures</h3>
+        <p class="text-slate-500 text-sm">Reviewing layout trees that programmatically manage active styling positions with customizable navbar parameters.</p>
+      </div>
+    </article>
+    <!-- Article Card -->
+    <article class="space-y-3">
+      <div class="h-48 bg-slate-100 rounded-xl flex items-center justify-center text-slate-400"><i class="fa-regular fa-image text-4xl"></i></div>
+      <div class="space-y-1">
+        <span class="text-xs font-bold text-amber-600 uppercase tracking-widest">User Experience</span>
+        <h3 class="text-xl font-bold text-slate-900 hover:text-indigo-600 transition cursor-pointer">Enhancing Touchpoint Targets</h3>
+        <p class="text-slate-500 text-sm">Practical guidelines ensuring all interactive elements align with flexible spacing patterns and fluid mobile screens.</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- Blog Subscription Panel -->
+<section class="py-12 bg-slate-50 border border-slate-200 rounded-2xl p-8 max-w-2xl mx-auto text-center space-y-4">
+  <h3 class="text-xl font-bold text-slate-900">Get Periodic Insights</h3>
+  <p class="text-slate-500 text-xs">Join thousands of engineers receiving our dynamic single-file framework releases directly in their inbox.</p>
+  <form class="flex flex-col sm:flex-row gap-2 max-w-md mx-auto" onsubmit="event.preventDefault(); alert('Subscribed!');">
+    <input type="email" placeholder="Email Address" class="flex-1 px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-indigo-500" required>
+    <button class="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2 rounded-lg text-sm font-semibold transition">Subscribe</button>
+  </form>
+</section>`,
+        css: ``,
+        js: `console.log("Editorial Blog initialized.");`
+      },
+      {
+        id: "forms-template",
+        title: "Feedback & Contact Form",
+        icon: "fa-envelope-open-text text-indigo-400",
+        category: "Forms",
+        description: "Elegant layout with icon fields, star-rating component, and integrated contact questionnaire validation.",
+        contentAlignment: "centered",
+        html: `<section class="py-12 max-w-xl mx-auto">
+  <div class="bg-white border border-slate-200 shadow-xl rounded-2xl p-8 space-y-6">
+    <div class="text-center space-y-1">
+      <div class="w-12 h-12 rounded-xl bg-indigo-100 flex items-center justify-center text-indigo-600 text-xl mx-auto mb-2">
+        <i class="fa-solid fa-heart-pulse"></i>
+      </div>
+      <h1 class="text-2xl font-extrabold text-slate-900">Your Opinion Matters</h1>
+      <p class="text-slate-500 text-xs">We design our products around the explicit needs of our developer ecosystem.</p>
+    </div>
+
+    <form id="templateContactForm" class="space-y-4" onsubmit="handleFormSubmission(event)">
+      <!-- Name -->
+      <div>
+        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Full Name</label>
+        <div class="relative flex items-center">
+          <span class="absolute left-3 text-slate-400 text-xs"><i class="fa-regular fa-user"></i></span>
+          <input type="text" id="formName" required placeholder="John Doe" class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        </div>
+      </div>
+
+      <!-- Email -->
+      <div>
+        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Email Address</label>
+        <div class="relative flex items-center">
+          <span class="absolute left-3 text-slate-400 text-xs"><i class="fa-regular fa-envelope"></i></span>
+          <input type="email" id="formEmail" required placeholder="john@example.com" class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500">
+        </div>
+      </div>
+
+      <!-- Rating stars wrapper -->
+      <div>
+        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Ecosystem Experience</label>
+        <div class="flex items-center space-x-1" id="starRatingWrapper">
+          <button type="button" onclick="setRating(1)" class="star-btn text-slate-300 text-lg hover:scale-110 transition"><i class="fa-solid fa-star"></i></button>
+          <button type="button" onclick="setRating(2)" class="star-btn text-slate-300 text-lg hover:scale-110 transition"><i class="fa-solid fa-star"></i></button>
+          <button type="button" onclick="setRating(3)" class="star-btn text-slate-300 text-lg hover:scale-110 transition"><i class="fa-solid fa-star"></i></button>
+          <button type="button" onclick="setRating(4)" class="star-btn text-slate-300 text-lg hover:scale-110 transition"><i class="fa-solid fa-star"></i></button>
+          <button type="button" onclick="setRating(5)" class="star-btn text-slate-300 text-lg hover:scale-110 transition"><i class="fa-solid fa-star"></i></button>
+        </div>
+        <input type="hidden" id="formRating" value="0">
+      </div>
+
+      <!-- Description -->
+      <div>
+        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Elaborate Thoughts</label>
+        <textarea id="formMessage" rows="4" placeholder="How can we help optimize your workspace?" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 resize-none"></textarea>
+      </div>
+
+      <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-2">
+        <i class="fa-regular fa-paper-plane"></i> Dispatch Form Insights
+      </button>
+    </form>
+  </div>
+</section>`,
+        css: `button.star-active { color: #f59e0b !important; }`,
+        js: `// Star ratings handler
+window.setRating = function(rating) {
+  const stars = document.querySelectorAll('#starRatingWrapper .star-btn');
+  document.getElementById('formRating').value = rating;
+  stars.forEach((star, index) => {
+    if(index < rating) {
+      star.classList.add('star-active');
+    } else {
+      star.classList.remove('star-active');
+    }
+  });
+}
+
+// Form interceptor
+window.handleFormSubmission = function(event) {
+  event.preventDefault();
+  const name = document.getElementById('formName').value;
+  const rating = document.getElementById('formRating').value;
+  alert('Thank you, ' + name + '! Your ' + rating + '-star feedback was compiled successfully.');
+}`
+      },
+      {
+        id: "saas-template",
+        title: "SaaS Product Landing",
+        icon: "fa-rocket text-purple-400",
+        category: "Landing Page",
+        description: "High-conversion template containing responsive pricing columns, layout matrices, and feature highlights.",
+        contentAlignment: "full",
+        html: `<!-- Hero Landing Section -->
+<section class="bg-slate-900 text-white py-20 px-6 text-center space-y-6">
+  <div class="inline-flex items-center gap-1.5 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-4 py-1.5 rounded-full text-xs font-semibold">
+    <i class="fa-solid fa-sparkles"></i> Introducing Enterprise Solutions
+  </div>
+  <h1 class="text-4xl md:text-6xl font-black tracking-tight max-w-4xl mx-auto leading-tight">
+    Optimize Browser State Delivery Systems
+  </h1>
+  <p class="text-slate-400 text-sm md:text-base max-w-2xl mx-auto leading-relaxed">
+    Compile structured visual pages, configure interactive assets, and deploy fully isolated packages safely from inside our responsive single-file environment.
+  </p>
+  <div class="flex flex-wrap justify-center gap-3">
+    <a href="#" class="bg-indigo-600 hover:bg-indigo-500 px-6 py-3 rounded-xl font-bold text-sm transition">Begin Testing Sandbox</a>
+    <a href="#" class="bg-slate-800 hover:bg-slate-700 px-6 py-3 rounded-xl border border-slate-700 font-bold text-sm transition">Schedule Demo</a>
+  </div>
+</section>
+
+<!-- Feature Matrix List -->
+<section class="max-w-6xl mx-auto px-6 py-16 grid grid-cols-1 md:grid-cols-3 gap-8">
+  <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+    <div class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg font-bold"><i class="fa-solid fa-cube"></i></div>
+    <h3 class="text-lg font-bold text-slate-900">Modular Injections</h3>
+    <p class="text-slate-500 text-xs leading-relaxed">Inject beautiful styled blocks, alignment flex-containers, and visual assets without risk of template breakage.</p>
+  </div>
+  <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+    <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg font-bold"><i class="fa-solid fa-file-zipper"></i></div>
+    <h3 class="text-lg font-bold text-slate-900">Zip Consolidation</h3>
+    <p class="text-slate-500 text-xs leading-relaxed">Export responsive production-ready templates directly to individual local directories automatically formatted in ZIP.</p>
+  </div>
+  <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+    <div class="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-lg font-bold"><i class="fa-solid fa-shield-halved"></i></div>
+    <h3 class="text-lg font-bold text-slate-900">Sandbox Isolation</h3>
+    <p class="text-slate-500 text-xs leading-relaxed">Perform responsive staging updates securely in fully decoupled, non-conflicting background runtime containers.</p>
+  </div>
+</section>
+
+<!-- SaaS Dual Tier Pricing Plans -->
+<section class="bg-slate-50 py-16 px-6">
+  <h2 class="text-2xl font-black text-slate-900 text-center mb-4">Scalable Platform Pricing</h2>
+  <p class="text-slate-500 text-xs text-center max-w-md mx-auto mb-12">No contracts, cancel anytime. Perfect configurations adapted to individual creator speeds.</p>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto">
+    <!-- Tier 1 -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-8 relative flex flex-col justify-between">
+      <div class="space-y-4">
+        <h3 class="text-lg font-bold text-slate-900">Ecosystem Standard</h3>
+        <p class="text-slate-500 text-xs">For solo developers building localized visual platforms.</p>
+        <div class="text-4xl font-black text-slate-900">$29 <span class="text-xs text-slate-400 font-normal">/ month</span></div>
+        <ul class="space-y-2 text-slate-600 text-xs pt-4 border-t border-slate-100">
+          <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i> 5 Active Synced Pages</li>
+          <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i> Standard Element Injector</li>
+          <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i> Static Website ZIP Exports</li>
+        </ul>
+      </div>
+      <button class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 rounded-lg mt-8 transition">Initiate Standard Plan</button>
+    </div>
+    <!-- Tier 2 -->
+    <div class="bg-white border-2 border-indigo-600 rounded-2xl p-8 relative flex flex-col justify-between shadow-lg">
+      <span class="absolute -top-3 left-6 bg-indigo-600 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase">Most Selected</span>
+      <div class="space-y-4">
+        <h3 class="text-lg font-bold text-slate-900">Studio Pro Enterprise</h3>
+        <p class="text-slate-500 text-xs">For technical teams staging complex responsive static deployments.</p>
+        <div class="text-4xl font-black text-slate-900">$79 <span class="text-xs text-slate-400 font-normal">/ month</span></div>
+        <ul class="space-y-2 text-slate-600 text-xs pt-4 border-t border-slate-100">
+          <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i> Unlimited Pages & Folders</li>
+          <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i> Premium Visual Layout Templates</li>
+          <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i> Non-Sandboxed Raw Embed Options</li>
+          <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i> Custom Dynamic Navbar Override</li>
+        </ul>
+      </div>
+      <button class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2.5 rounded-lg mt-8 transition shadow-lg shadow-indigo-600/20">Initiate Enterprise Plan</button>
+    </div>
+  </div>
+</section>`,
+        css: ``,
+        js: `console.log("SaaS Landing Template activated");`
+      },
+      {
+        id: "ecommerce-template",
+        title: "E-Commerce Product Showcase",
+        icon: "fa-store text-amber-400",
+        category: "Commerce",
+        description: "Responsive showcase displaying multi-column products with filter tags and cart badges.",
+        contentAlignment: "centered",
+        html: `<!-- Promo Discount Banner -->
+<section class="py-6">
+  <div class="bg-gradient-to-r from-amber-500 to-rose-500 text-white rounded-xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div class="space-y-1">
+      <span class="bg-white/20 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider">Limited Deal</span>
+      <h2 class="text-xl font-bold">Unlocking Premium Design Assets — 20% Off</h2>
+      <p class="text-white/80 text-xs">Elevate layout capabilities using verified studio elements available this week only.</p>
+    </div>
+    <button class="bg-white text-slate-900 px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-100 transition whitespace-nowrap">Acquire Offer Code</button>
+  </div>
+</section>
+
+<!-- Product Catalog section -->
+<section class="py-12">
+  <div class="flex items-center justify-between mb-8">
+    <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+      <i class="fa-solid fa-sparkles text-amber-500"></i> Fresh Arrivals
+    </h2>
+    <div class="flex items-center space-x-2">
+      <button class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs px-3 py-1.5 rounded-md transition font-medium">All</button>
+      <button class="text-slate-500 hover:bg-slate-100 text-xs px-3 py-1.5 rounded-md transition font-medium">Assets</button>
+      <button class="text-slate-500 hover:bg-slate-100 text-xs px-3 py-1.5 rounded-md transition font-medium">Frameworks</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <!-- Item 1 -->
+    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
+      <div>
+        <div class="h-40 bg-slate-100 flex items-center justify-center text-slate-400 relative">
+          <span class="absolute top-2 left-2 bg-amber-500 text-white text-[9px] font-bold px-2 py-0.5 rounded">HOT</span>
+          <i class="fa-solid fa-laptop-code text-4xl"></i>
+        </div>
+        <div class="p-4 space-y-1.5">
+          <h3 class="text-sm font-bold text-slate-900">Tailwind Visual Kit</h3>
+          <p class="text-slate-500 text-[11px] leading-relaxed">Preset Tailwind component maps bundled directly for visual injection blocks.</p>
+        </div>
+      </div>
+      <div class="p-4 border-t border-slate-100 flex items-center justify-between mt-4">
+        <span class="font-bold text-slate-900">$19.00</span>
+        <button onclick="handleAddToCart('Tailwind Visual Kit')" class="bg-slate-900 hover:bg-slate-800 text-white p-2 rounded-lg text-xs transition"><i class="fa-solid fa-cart-plus"></i> Add to Cart</button>
+      </div>
+    </div>
+    <!-- Item 2 -->
+    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
+      <div>
+        <div class="h-40 bg-slate-100 flex items-center justify-center text-slate-400 relative">
+          <i class="fa-solid fa-image text-4xl"></i>
+        </div>
+        <div class="p-4 space-y-1.5">
+          <h3 class="text-sm font-bold text-slate-900">Vector Asset Deck</h3>
+          <p class="text-slate-500 text-[11px] leading-relaxed">Dozens of premium customized web icons and layout templates for layout trees.</p>
+        </div>
+      </div>
+      <div class="p-4 border-t border-slate-100 flex items-center justify-between mt-4">
+        <span class="font-bold text-slate-900">$25.00</span>
+        <button onclick="handleAddToCart('Vector Asset Deck')" class="bg-slate-900 hover:bg-slate-800 text-white p-2 rounded-lg text-xs transition"><i class="fa-solid fa-cart-plus"></i> Add to Cart</button>
+      </div>
+    </div>
+    <!-- Item 3 -->
+    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
+      <div>
+        <div class="h-40 bg-slate-100 flex items-center justify-center text-slate-400 relative">
+          <i class="fa-solid fa-bezier-curve text-4xl"></i>
+        </div>
+        <div class="p-4 space-y-1.5">
+          <h3 class="text-sm font-bold text-slate-900">Motion Physics Suite</h3>
+          <p class="text-slate-500 text-[11px] leading-relaxed">Dynamic customized simulation curves optimized specifically for 3D simulation frames.</p>
+        </div>
+      </div>
+      <div class="p-4 border-t border-slate-100 flex items-center justify-between mt-4">
+        <span class="font-bold text-slate-900">$49.00</span>
+        <button onclick="handleAddToCart('Motion Physics Suite')" class="bg-slate-900 hover:bg-slate-800 text-white p-2 rounded-lg text-xs transition"><i class="fa-solid fa-cart-plus"></i> Add to Cart</button>
+      </div>
+    </div>
+    <!-- Item 4 -->
+    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
+      <div>
+        <div class="h-40 bg-slate-100 flex items-center justify-center text-slate-400 relative">
+          <span class="absolute top-2 left-2 bg-rose-500 text-white text-[9px] font-bold px-2 py-0.5 rounded">PRO</span>
+          <i class="fa-solid fa-server text-4xl"></i>
+        </div>
+        <div class="p-4 space-y-1.5">
+          <h3 class="text-sm font-bold text-slate-900">Stateless Server Node</h3>
+          <p class="text-slate-500 text-[11px] leading-relaxed">Isolated sandbox staging modules compiling client databases reliably.</p>
+        </div>
+      </div>
+      <div class="p-4 border-t border-slate-100 flex items-center justify-between mt-4">
+        <span class="font-bold text-slate-900">$99.00</span>
+        <button onclick="handleAddToCart('Stateless Server Node')" class="bg-slate-900 hover:bg-slate-800 text-white p-2 rounded-lg text-xs transition"><i class="fa-solid fa-cart-plus"></i> Add to Cart</button>
+      </div>
+    </div>
+  </div>
+</section>`,
+        css: ``,
+        js: `window.handleAddToCart = function(itemName) {
+  alert(itemName + ' has been safely added to your checkout container!');
+}`
+      }
+    ];
+  </script>
+
+  <!-- Custom Javascript Engine continued -->
+  <script>
+    // State Store (Highly customizable, optimized for local recovery fallbacks)
+    let state = {
+      globalSettings: {
+        brandName: "Studio Canvas",
+        logoUrl: "", 
+        favicon: "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/svgs/solid/laptop-code.svg",
+        navPosition: "top", 
+        navStyle: "slate", 
+        accentColor: "#0ea5e9",
+        fontFamily: "system-ui, sans-serif",
+        customHead: `<!-- Tailwind Script for internal compiling -->\n<script src="https://cdn.tailwindcss.com"><\/script>\n<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">\n<link href="https://fonts.googleapis.com/css2?family=Poppins&family=Playfair+Display&family=Pacifico&family=Orbitron&display=swap" rel="stylesheet">`,
+        // Custom Navbar Colors System
+        useCustomColors: false,
+        navColorBg: "#1e293b",
+        navColorText: "#f1f5f9",
+        navColorActive: "#0ea5e9",
+        showBrandTextWithLogo: true,
+        contentAlignment: "full"
+      },
+      pages: [
+        {
+          id: "home-page",
+          title: "Home",
+          slug: "index",
+          parentId: "",
+          type: "normal",
+          contentAlignment: "centered", // Individual Page alignment
+          html: `<section class="py-16 md:py-24 px-6 max-w-5xl mx-auto text-center space-y-8">
+  <div class="inline-flex items-center gap-2 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-4 py-1.5 rounded-full text-xs font-semibold">
+    <i class="fa-solid fa-sparkles"></i> Visual Generator Powered Environment
+  </div>
+  <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight">
+    Beautiful Designs, Structured <span class="text-indigo-400 underline decoration-indigo-500/50">Simplicity</span>
+  </h1>
+  <p class="text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed">
+    Welcome to your new dynamically generated synced portal! Every layout change, color palette adjustment, and navigation arrangement is automatically aligned in real-time across your workspace. Use the layout templates or asset injector tools on the left to quickly build beautiful layouts!
+  </p>
+</section>`,
+          css: `h1 {\n  font-family: inherit;\n}`,
+          js: `console.log("Welcome!");`,
+          embedUrl: "",
+          linkUrl: "",
+          hidden: false
+        }
+      ],
+      currentEditingPageId: "home-page",
+      currentEditorTab: "html",
+      previewViewport: "desktop",
+      showCodeWorkspace: false 
+    };
+
+    // Global placeholder storage for Base64 parsed images
+    let base64TempStorage = "";
+
+    // Load initial system
+    window.addEventListener('DOMContentLoaded', () => {
+      loadStateFromLocalStorage();
+      renderPagesList();
+      renderTemplatesList();
+      selectPage(state.currentEditingPageId);
+      updatePreview();
+      applyWorkspaceCollapseState();
+      populateButtonPagesSelector();
+    });
+
+    // Save and Local Storage handlers
+    function saveState() {
+      try {
+        localStorage.setItem('sitemaker_project_state_pro', JSON.stringify(state));
+      } catch (err) {
+        console.warn("Local storage is unavailable or full. Falling back to active runtime memory.", err);
+      }
+      
+      // Safe defensive checks for element rendering bounds
+      const statTotalPages = document.getElementById('statTotalPages');
+      if (statTotalPages) {
+        statTotalPages.innerText = state.pages.length;
+      }
+      
+      const statNavStyle = document.getElementById('statNavStyle');
+      if (statNavStyle) {
+        statNavStyle.innerText = state.globalSettings.navPosition === 'top' ? 'Top Bar' : 'Side Panel';
+      }
+      
+      populateButtonPagesSelector();
+    }
+
+    function loadStateFromLocalStorage() {
+      try {
+        const saved = localStorage.getItem('sitemaker_project_state_pro');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.pages && parsed.globalSettings) {
+            // Apply defensive object mapping to guarantee custom colors configuration properties exist
+            if (parsed.globalSettings.useCustomColors === undefined) parsed.globalSettings.useCustomColors = false;
+            if (parsed.globalSettings.showBrandTextWithLogo === undefined) parsed.globalSettings.showBrandTextWithLogo = true;
+            if (parsed.globalSettings.contentAlignment === undefined) parsed.globalSettings.contentAlignment = "full";
+            if (!parsed.globalSettings.navColorBg) parsed.globalSettings.navColorBg = "#1e293b";
+            if (!parsed.globalSettings.navColorText) parsed.globalSettings.navColorText = "#f1f5f9";
+            if (!parsed.globalSettings.navColorActive) parsed.globalSettings.navColorActive = "#0ea5e9";
+            if (parsed.showCodeWorkspace === undefined) parsed.showCodeWorkspace = false;
+
+            // Make sure every page has a default alignment
+            parsed.pages.forEach(p => {
+              if (p.contentAlignment === undefined) p.contentAlignment = "full";
+            });
+            
+            state = parsed;
+          }
+        }
+      } catch (e) {
+        console.error("Localstorage recovery failed. Restoring cleanly to project default layouts.", e);
+      }
+    }
+
+    // --- LEFT SIDEBAR PRIMARY TAB SWITCHER ---
+    function setLeftSidebarTab(tab) {
+      const btnPages = document.getElementById('sideTabBtn-pages');
+      const btnTemplates = document.getElementById('sideTabBtn-templates');
+      const btnInject = document.getElementById('sideTabBtn-inject');
+      
+      const contentPages = document.getElementById('sideContent-pages');
+      const contentTemplates = document.getElementById('sideContent-templates');
+      const contentInject = document.getElementById('sideContent-inject');
+
+      // Reset tabs
+      [btnPages, btnTemplates, btnInject].forEach(btn => {
+        btn.className = "flex-1 py-2 text-center rounded-lg text-[10px] font-bold transition flex items-center justify-center gap-1 text-slate-400 hover:text-white hover:bg-slate-700/50";
+      });
+      [contentPages, contentTemplates, contentInject].forEach(panel => {
+        panel.classList.add('hidden');
+      });
+
+      if (tab === 'pages') {
+        btnPages.className = "flex-1 py-2 text-center rounded-lg text-[10px] font-bold transition flex items-center justify-center gap-1 bg-brand-600 text-white";
+        contentPages.classList.remove('hidden');
+      } else if (tab === 'templates') {
+        btnTemplates.className = "flex-1 py-2 text-center rounded-lg text-[10px] font-bold transition flex items-center justify-center gap-1 bg-brand-600 text-white";
+        contentTemplates.classList.remove('hidden');
+        renderTemplatesList();
+      } else {
+        btnInject.className = "flex-1 py-2 text-center rounded-lg text-[10px] font-bold transition flex items-center justify-center gap-1 bg-brand-600 text-white";
+        contentInject.classList.remove('hidden');
+      }
+    }
+
+    // --- SIDEBAR INJECTOR INTERNAL SUB-TAB SWITCHER ---
+    function setSidebarInjectorTab(tabId) {
+      ['img', 'embed', 'text', 'buttons', 'code'].forEach(t => {
+        const tabBtn = document.getElementById(`sideInjTab-${t}`);
+        const panel = document.getElementById(`sideInjPanel-${t}`);
+        if (t === tabId) {
+          tabBtn.className = "flex-1 py-2 font-bold text-white border-b-2 border-brand-500";
+          panel.classList.remove('hidden');
+        } else {
+          tabBtn.className = "flex-1 py-2 font-bold text-slate-400 hover:text-white border-b-0";
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    // --- RENDER WEBPAGE TEMPLATE ITEMS ---
+    function renderTemplatesList() {
+      const container = document.getElementById('templatesListContainer');
+      container.innerHTML = '';
+
+      templateLibrary.forEach(tpl => {
+        const card = document.createElement('div');
+        card.className = "bg-slate-900/60 border border-slate-800 rounded-xl p-4.5 space-y-3 shadow-md hover:border-slate-700 transition flex flex-col justify-between";
+        card.setAttribute('data-title', tpl.title.toLowerCase());
+        card.setAttribute('data-category', tpl.category.toLowerCase());
+
+        card.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-sm">
+                <i class="fa-solid ${tpl.icon}"></i>
+              </span>
+              <div>
+                <h3 class="text-xs font-bold text-white">${tpl.title}</h3>
+                <span class="text-[9px] bg-slate-800 text-slate-400 border border-slate-700 px-1.5 py-0.5 rounded">${tpl.category}</span>
+              </div>
+            </div>
+            <p class="text-[10px] text-slate-400 leading-relaxed">${tpl.description}</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/60">
+            <button onclick="createNewPageFromTemplate('${tpl.id}')" class="bg-brand-600 hover:bg-brand-500 text-white text-[10px] font-bold py-1.5 rounded transition flex items-center justify-center gap-1 shadow-sm">
+              <i class="fa-solid fa-plus-circle"></i> Create Page
+            </button>
+            <button onclick="confirmTemplateOverwrite('${tpl.id}')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold py-1.5 rounded transition flex items-center justify-center gap-1 border border-slate-700">
+              <i class="fa-solid fa-file-signature"></i> Overwrite
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Filter templates search
+    function filterTemplates() {
+      const searchVal = document.getElementById('templateSearch').value.toLowerCase();
+      const cards = document.querySelectorAll('#templatesListContainer > div');
+      cards.forEach(card => {
+        const title = card.getAttribute('data-title') || '';
+        const category = card.getAttribute('data-category') || '';
+        if (title.includes(searchVal) || category.includes(searchVal)) {
+          card.classList.remove('hidden');
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+    }
+
+    // Dialog state
+    let confirmCallback = null;
+    function showConfirmModal(title, message, callback) {
+      document.getElementById('confirmTitle').innerText = title;
+      document.getElementById('confirmMessage').innerText = message;
+      confirmCallback = callback;
+      document.getElementById('customConfirmBox').classList.remove('hidden');
+    }
+
+    function closeConfirm(accepted) {
+      document.getElementById('customConfirmBox').classList.add('hidden');
+      if (accepted && confirmCallback) {
+        confirmCallback();
+      }
+      confirmCallback = null;
+    }
+
+    // Trigger Overwrite Current page layout safely
+    function confirmTemplateOverwrite(templateId) {
+      const tpl = templateLibrary.find(t => t.id === templateId);
+      if (!tpl) return;
+
+      const activePage = state.pages.find(p => p.id === state.currentEditingPageId);
+      if (!activePage) return;
+
+      if (activePage.type !== 'normal') {
+        showAlert("Mismatch Layout", "This template can only overwrite active editable document frames.");
+        return;
+      }
+
+      showConfirmModal(
+        "Overwrite Page Content?",
+        `Are you absolutely sure you want to replace everything on "${activePage.title}" with the ${tpl.title} template? This will erase all existing HTML, CSS, and JS of this page.`,
+        () => {
+          activePage.html = tpl.html;
+          activePage.css = tpl.css;
+          activePage.js = tpl.js;
+          activePage.contentAlignment = tpl.contentAlignment || 'full';
+          
+          saveState();
+          selectPage(activePage.id);
+          showAlert("Page Overwritten!", `"${activePage.title}" workspace has been successfully populated with ${tpl.title} patterns.`);
+        }
+      );
+    }
+
+    // Create a new individual page instantly from layout templates
+    function createNewPageFromTemplate(templateId) {
+      const tpl = templateLibrary.find(t => t.id === templateId);
+      if (!tpl) return;
+
+      const randomSuffix = Math.floor(Math.random() * 1000);
+      const newPageId = 'page-' + Date.now();
+      const slug = tpl.title.toLowerCase().replace(/\s+/g, '-') + '-' + randomSuffix;
+
+      const newPage = {
+        id: newPageId,
+        title: `${tpl.title} ${randomSuffix}`,
+        slug: slug,
+        parentId: "",
+        type: "normal",
+        contentAlignment: tpl.contentAlignment || 'full',
+        html: tpl.html,
+        css: tpl.css,
+        js: tpl.js,
+        embedUrl: "",
+        linkUrl: "",
+        hidden: false
+      };
+
+      state.pages.push(newPage);
+      state.currentEditingPageId = newPageId;
+
+      saveState();
+      renderPagesList();
+      selectPage(newPageId);
+      
+      showAlert("New Page Created!", `Created "${tpl.title} ${randomSuffix}" based on selected templates.`);
+      setLeftSidebarTab('pages'); // Redirect to site tree
+    }
+
+    // --- RENDER PAGES MAP HIERARCHY ---
+    function renderPagesList() {
+      const container = document.getElementById('pagesContainer');
+      container.innerHTML = '';
+
+      const topLevelPages = state.pages.filter(p => !p.parentId);
+
+      topLevelPages.forEach(page => {
+        container.appendChild(createPageRowElement(page, false));
+
+        const subpages = state.pages.filter(p => p.parentId === page.id);
+        subpages.forEach(subpage => {
+          container.appendChild(createPageRowElement(subpage, true));
+        });
+      });
+    }
+
+    function createPageRowElement(page, isSubpage = false) {
+      const isSelected = page.id === state.currentEditingPageId;
+      
+      const row = document.createElement('div');
+      row.className = `group flex items-center justify-between px-3 py-2.5 rounded-lg transition-all cursor-pointer border ${
+        isSelected 
+          ? 'bg-slate-800 border-brand-500 text-white font-medium shadow-md shadow-brand-500/5' 
+          : 'bg-slate-900/40 border-slate-800 hover:bg-slate-800/60 hover:border-slate-700 text-slate-300'
+      } ${isSubpage ? 'ml-6' : ''}`;
+
+      row.onclick = () => selectPage(page.id);
+
+      let iconHtml = '<i class="fa-regular fa-file-code text-slate-400 group-hover:text-slate-200"></i>';
+      if (page.type === 'embed') {
+        iconHtml = '<i class="fa-solid fa-window-restore text-indigo-400"></i>';
+      } else if (page.type === 'link') {
+        iconHtml = '<i class="fa-solid fa-link text-amber-400"></i>';
+      } else if (page.type === 'category') {
+        iconHtml = '<i class="fa-regular fa-folder-open text-teal-400"></i>';
+      }
+
+      if (isSubpage) {
+        iconHtml = `<i class="fa-solid fa-turn-up rotate-90 text-xs text-slate-500 mr-1"></i> ${iconHtml}`;
+      }
+
+      const hiddenBadge = page.hidden 
+        ? '<span class="text-[9px] bg-slate-850 border border-slate-700 text-slate-400 px-1.5 py-0.5 rounded" title="Hidden from main menu"><i class="fa-solid fa-eye-slash"></i></span>' 
+        : '';
+
+      row.innerHTML = `
+        <div class="flex items-center space-x-2.5 truncate">
+          <div class="flex items-center shrink-0">
+            ${iconHtml}
+          </div>
+          <div class="truncate text-sm flex items-center gap-1.5">
+            <span class="truncate">${page.title}</span>
+            ${hiddenBadge}
+          </div>
+        </div>
+        <div class="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <button onclick="movePageDirection('${page.id}', 'up'); event.stopPropagation();" class="p-1 text-slate-400 hover:text-white hover:bg-slate-700 rounded transition" title="Move Up">
+            <i class="fa-solid fa-chevron-up text-[10px]"></i>
+          </button>
+          <button onclick="movePageDirection('${page.id}', 'down'); event.stopPropagation();" class="p-1 text-slate-400 hover:text-white hover:bg-slate-700 rounded transition" title="Move Down">
+            <i class="fa-solid fa-chevron-down text-[10px]"></i>
+          </button>
+          <button onclick="openEditPageModal('${page.id}'); event.stopPropagation();" class="p-1 text-slate-400 hover:text-brand-500 hover:bg-slate-700 rounded transition" title="Page Options">
+            <i class="fa-solid fa-cog"></i>
+          </button>
+        </div>
+      `;
+      return row;
+    }
+
+    function movePageDirection(pageId, direction) {
+      const idx = state.pages.findIndex(p => p.id === pageId);
+      if (idx === -1) return;
+
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx >= 0 && targetIdx < state.pages.length) {
+        const temp = state.pages[idx];
+        state.pages[idx] = state.pages[targetIdx];
+        state.pages[targetIdx] = temp;
+        saveState();
+        renderPagesList();
+        updatePreview();
+      }
+    }
+
+    // --- WORKSPACE COLLAPSE AND EXPANSION SYSTEM ---
+    function toggleCodeWorkspace() {
+      state.showCodeWorkspace = !state.showCodeWorkspace;
+      saveState();
+      applyWorkspaceCollapseState();
+    }
+
+    function applyWorkspaceCollapseState() {
+      const panel = document.getElementById('codeWorkspacePanel');
+      const toggleLabel = document.getElementById('toggleCodeLabel');
+      const toggleIcon = document.getElementById('toggleCodeIcon');
+
+      if (state.showCodeWorkspace) {
+        panel.classList.remove('hidden');
+        toggleLabel.innerText = "Hide Code Editor";
+        toggleIcon.className = "fa-solid fa-eye-slash";
+      } else {
+        panel.classList.add('hidden');
+        toggleLabel.innerText = "Show Code Editor";
+        toggleIcon.className = "fa-solid fa-code";
+      }
+    }
+
+    function selectPage(pageId) {
+      const page = state.pages.find(p => p.id === pageId);
+      if (!page) return;
+
+      state.currentEditingPageId = pageId;
+      saveState();
+      renderPagesList();
+
+      document.getElementById('currentEditingPageTitle').innerText = page.title;
+      document.getElementById('currentPageTypeBadge').innerText = page.type.toUpperCase();
+
+      const editorsWrapper = document.getElementById('codeEditorsWrapper');
+      const specialPageOverlay = document.getElementById('specialPageOverlay');
+      
+      if (page.type === 'normal') {
+        editorsWrapper.classList.remove('hidden');
+        specialPageOverlay.classList.add('hidden');
+
+        document.getElementById('htmlEditor').value = page.html || '';
+        document.getElementById('cssEditor').value = page.css || '';
+        document.getElementById('jsEditor').value = page.js || '';
+      } else {
+        editorsWrapper.classList.add('hidden');
+        specialPageOverlay.classList.remove('hidden');
+
+        const overlayIcon = document.getElementById('overlayIcon');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlayDesc = document.getElementById('overlayDesc');
+        const urlInput = document.getElementById('specialPageUrlInput');
+
+        if (page.type === 'embed') {
+          overlayIcon.className = "fa-solid fa-window-restore text-indigo-400";
+          overlayTitle.innerText = "Full Page Embed Options";
+          overlayDesc.innerText = "This page displays an external URL directly inside your global layout via an iframe window.";
+          urlInput.value = page.embedUrl || '';
+          urlInput.placeholder = "https://wikipedia.org";
+        } else if (page.type === 'category') {
+          overlayIcon.className = "fa-regular fa-folder-open text-teal-400";
+          overlayTitle.innerText = "Category Folder Page";
+          overlayDesc.innerText = "This acts solely as a menu container folder (dropdown). It holds subpages but does not link to any physical content itself.";
+          urlInput.value = '';
+          urlInput.placeholder = "N/A (Strict Menu Container)";
+        } else {
+          overlayIcon.className = "fa-solid fa-link text-amber-400";
+          overlayTitle.innerText = "External Navigation Link Options";
+          overlayDesc.innerText = "This menu item functions strictly as a redirect link. Clicking it directly launches the specified web address.";
+          urlInput.value = page.linkUrl || '';
+          urlInput.placeholder = "https://example.com";
+        }
+      }
+
+      updatePreview();
+    }
+
+    function setEditorTab(tab) {
+      state.currentEditorTab = tab;
+      ['html', 'css', 'js'].forEach(t => {
+        const btn = document.getElementById(`tabBtn-${t}`);
+        const area = document.getElementById(`${t}Editor`);
+        if (t === tab) {
+          btn.className = "px-3 py-1 rounded-md text-xs font-medium transition bg-brand-500 text-white";
+          area.classList.remove('hidden');
+        } else {
+          btn.className = "px-3 py-1 rounded-md text-xs font-medium transition text-slate-400 hover:text-white";
+          area.classList.add('hidden');
+        }
+      });
+    }
+
+    function onCodeChange() {
+      const page = state.pages.find(p => p.id === state.currentEditingPageId);
+      if (!page || page.type !== 'normal') return;
+
+      page.html = document.getElementById('htmlEditor').value;
+      page.css = document.getElementById('cssEditor').value;
+      page.js = document.getElementById('jsEditor').value;
+      
+      saveState();
+      debounceUpdatePreview();
+    }
+
+    function onSpecialUrlChange() {
+      const page = state.pages.find(p => p.id === state.currentEditingPageId);
+      if (!page) return;
+
+      const val = document.getElementById('specialPageUrlInput').value;
+      if (page.type === 'embed') {
+        page.embedUrl = val;
+      } else if (page.type === 'link') {
+        page.linkUrl = val;
+      }
+
+      saveState();
+      debounceUpdatePreview();
+    }
+
+    // Advanced element injection helpers that insert HTML code blocks directly at active editor cursor position
+    function insertHtmlAtCursor(htmlCode) {
+      const textarea = document.getElementById('htmlEditor');
+      const startPos = textarea.selectionStart;
+      const endPos = textarea.selectionEnd;
+      const existingText = textarea.value;
+
+      // Slice insert code block
+      textarea.value = existingText.substring(0, startPos) + htmlCode + existingText.substring(endPos, existingText.length);
+      
+      // Reset caret focus position
+      textarea.selectionStart = textarea.selectionEnd = startPos + htmlCode.length;
+      textarea.focus();
+      
+      // Trigger code compiling
+      onCodeChange();
+      setEditorTab('html');
+    }
+
+    // Process image file to base64
+    function processImageBase64(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        base64TempStorage = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Compile and inject image code block with strict flex alignment wrapper rules
+    function injectBase64Image() {
+      if (!base64TempStorage) {
+        showAlert("Asset Missing", "Please select a valid local image file first using the file uploader.");
+        return;
+      }
+
+      const align = document.getElementById('imageAlign').value;
+      const rounding = document.getElementById('imageRounding').value;
+
+      let justifyClass = "justify-center";
+      if (align === "left") {
+        justifyClass = "justify-start";
+      } else if (align === "right") {
+        justifyClass = "justify-end";
+      }
+
+      const template = `\n<!-- Inject Image Asset Block -->
+<div class="flex ${justifyClass} w-full my-6">
+  <img src="${base64TempStorage}" class="max-w-full h-auto shadow-md ${rounding}" alt="Visual Image Asset">
+</div>\n`;
+
+      insertHtmlAtCursor(template);
+      showAlert("Asset Injected!", "Custom Base64 formatted image tag has been inserted successfully into your document HTML.");
+      
+      // Reset
+      document.getElementById('localImageUploader').value = "";
+      base64TempStorage = "";
+    }
+
+    // Compile and inject iframe widget
+    function injectInlineEmbed() {
+      const srcUrl = document.getElementById('inlineEmbedUrl').value.trim() || "https://wikipedia.org";
+      const width = document.getElementById('inlineEmbedWidth').value.trim() || "100%";
+      const height = document.getElementById('inlineEmbedHeight').value.trim() || "400px";
+      const align = document.getElementById('inlineEmbedAlign').value;
+
+      let justifyClass = "justify-center";
+      if (align === "left") justifyClass = "justify-start";
+      else if (align === "right") justifyClass = "justify-end";
+
+      const template = `\n<!-- Injected Inline Webpage Iframe -->
+<div class="flex ${justifyClass} w-full my-6">
+  <iframe src="${srcUrl}" style="width: ${width}; height: ${height};" class="rounded-xl border border-slate-300 shadow-md"></iframe>
+</div>\n`;
+
+      insertHtmlAtCursor(template);
+      showAlert("Embed Injected!", "Inline iframe widget added to the page markup.");
+    }
+
+    // Helper to toggle background highlighter color input
+    function toggleHighlightDisable() {
+      const check = document.getElementById('stylizedTextBgNone').checked;
+      const bgPicker = document.getElementById('stylizedTextBg');
+      if (check) {
+        bgPicker.disabled = true;
+        bgPicker.style.opacity = '0.3';
+      } else {
+        bgPicker.disabled = false;
+        bgPicker.style.opacity = '1';
+      }
+    }
+
+    // Stylized text generator with Google Font, strict flex alignments, and centered inner text
+    function injectStylizedText() {
+      const text = document.getElementById('stylizedTextVal').value.trim();
+      const font = document.getElementById('stylizedTextFont').value;
+      const color = document.getElementById('stylizedTextColor').value;
+      const highlight = document.getElementById('stylizedTextBg').value;
+      const bgNone = document.getElementById('stylizedTextBgNone').checked;
+      const align = document.getElementById('stylizedTextAlign').value;
+      const size = document.getElementById('stylizedTextSize').value;
+      const linkUrl = document.getElementById('stylizedTextUrl').value.trim();
+
+      let justifyClass = "justify-center";
+      if (align === "left") justifyClass = "justify-start";
+      else if (align === "right") justifyClass = "justify-end";
+
+      const bgStyle = bgNone ? 'background-color: transparent;' : `background-color: ${highlight};`;
+
+      // Enforce clean inner element centering with standard text-center wrapping
+      let innerContent = `
+  <span class="${size} font-black px-4 py-2 rounded-lg text-center inline-block" style="font-family: ${font}; color: ${color}; ${bgStyle}">
+    ${text}
+  </span>`;
+
+      if (linkUrl) {
+        innerContent = `<a href="${linkUrl}" class="hover:opacity-90 transition inline-block text-center">${innerContent}</a>`;
+      }
+
+      const template = `\n<!-- Injected Custom Headline -->
+<div class="flex ${justifyClass} w-full py-6 text-center">
+  ${innerContent}
+</div>\n`;
+
+      insertHtmlAtCursor(template);
+      showAlert("Stylized Text Injected!", "Dynamic styled font element has been applied.");
+    }
+
+    // --- DYNAMIC ACTION BUTTON INJECTOR SYSTEM ---
+    function populateButtonPagesSelector() {
+      const sel = document.getElementById('btnLinkTargetPage');
+      if (!sel) return;
+      sel.innerHTML = '';
+      
+      state.pages.forEach(p => {
+        if (p.type !== 'category') {
+          sel.innerHTML += `<option value="${p.slug}.html">${p.title} (${p.slug}.html)</option>`;
+        }
+      });
+    }
+
+    function toggleBtnLinkTarget() {
+      const type = document.getElementById('btnLinkType').value;
+      const pageSelector = document.getElementById('btnLinkTargetPage');
+      const urlInput = document.getElementById('btnLinkTargetUrl');
+      const label = document.getElementById('btnLinkTargetLabel');
+
+      if (type === 'page') {
+        pageSelector.classList.remove('hidden');
+        urlInput.classList.add('hidden');
+        label.innerText = "Select Site Page";
+      } else {
+        pageSelector.classList.add('hidden');
+        urlInput.classList.remove('hidden');
+        label.innerText = "Target External / Custom URL Link";
+      }
+    }
+
+    // Dynamic Action Button Generator
+    function injectActionButton() {
+      const labelText = document.getElementById('btnLabel').value.trim() || "Click Here";
+      const linkType = document.getElementById('btnLinkType').value;
+      const align = document.getElementById('btnAlign').value;
+      const theme = document.getElementById('btnTheme').value;
+      
+      let targetHref = "";
+      let targetAttr = "";
+
+      if (linkType === 'page') {
+        targetHref = document.getElementById('btnLinkTargetPage').value;
+      } else {
+        targetHref = document.getElementById('btnLinkTargetUrl').value.trim() || "#";
+        targetAttr = 'target="_blank"';
+      }
+
+      let justifyClass = "justify-center";
+      if (align === "left") justifyClass = "justify-start";
+      else if (align === "right") justifyClass = "justify-end";
+
+      let themeClasses = "bg-sky-600 hover:bg-sky-500 text-white shadow-sky-600/20";
+      if (theme === 'emerald') {
+        themeClasses = "bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/20";
+      } else if (theme === 'indigo') {
+        themeClasses = "bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-600/20";
+      } else if (theme === 'amber') {
+        themeClasses = "bg-amber-600 hover:bg-amber-500 text-white shadow-amber-600/20";
+      }
+
+      const template = `\n<!-- Injected Interactive Button Element -->
+<div class="flex ${justifyClass} w-full py-6">
+  <a href="${targetHref}" ${targetAttr} class="inline-block px-6 py-3 rounded-xl font-bold tracking-wide transition-all transform hover:-translate-y-0.5 shadow-lg text-center ${themeClasses}">
+    ${labelText}
+  </a>
+</div>\n`;
+
+      insertHtmlAtCursor(template);
+      showAlert("Button Injected!", "An interactive action link button has been positioned inside your HTML workspace.");
+    }
+
+    // --- DYNAMIC RAW CODE INJECTOR ---
+    function injectRawEmbedCode() {
+      const rawCode = document.getElementById('rawEmbedCode').value.trim();
+      if (!rawCode) {
+        showAlert("Code Missing", "Please paste or enter valid HTML/Iframe embed code first.");
+        return;
+      }
+
+      const align = document.getElementById('rawEmbedAlign').value;
+      const embedType = document.getElementById('rawEmbedType').value; // 'inline' or 'iframe'
+      
+      let justifyClass = "justify-center";
+      if (align === "left") justifyClass = "justify-start";
+      else if (align === "right") justifyClass = "justify-end";
+
+      let finalOutput = "";
+      if (embedType === 'iframe') {
+        // Safe escaping to render perfectly inside a standard HTML iframe srcdoc attribute
+        const escapedCode = rawCode
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+          
+        finalOutput = `<iframe srcdoc="${escapedCode}" class="w-full h-[500px] border border-slate-200 rounded-xl shadow-md bg-white" sandbox="allow-scripts allow-same-origin"></iframe>`;
+      } else {
+        finalOutput = rawCode;
+      }
+
+      // Wrapping the embed inside standard Flex Alignment bounds 
+      const template = `\n<!-- Injected Custom Embed Code -->\n<div class="flex ${justifyClass} w-full my-6">\n  ${finalOutput}\n</div>\n`;
+      
+      insertHtmlAtCursor(template);
+      showAlert("Code Embed Injected!", "Your raw custom code embed has been aligned and inserted directly at your cursor.");
+      document.getElementById('rawEmbedCode').value = "";
+    }
+
+    // Normal Snippets injector
+    function injectSnippet(type) {
+      const page = state.pages.find(p => p.id === state.currentEditingPageId);
+      if (!page || page.type !== 'normal') return;
+
+      let snippet = '';
+      if (type === 'grid') {
+        snippet = `\n<!-- Beautiful Hero Section -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center py-12 px-6 w-full">
+  <div class="space-y-4">
+    <h2 class="text-3xl font-extrabold text-slate-900">Empowering Modern Creators</h2>
+    <p class="text-slate-600">Bring clean structures to life with single-file responsive architectures mapped strictly with pure flexibility.</p>
+    <button class="bg-indigo-600 text-white px-5 py-2 rounded shadow hover:bg-indigo-700 transition">Get Started Now</button>
+  </div>
+  <div class="bg-slate-100 p-8 rounded-xl border border-slate-200 text-center">
+    <span class="text-xs font-bold text-slate-400 block uppercase tracking-widest mb-1">Interactive Metric</span>
+    <div class="text-5xl font-black text-indigo-600">99.9%</div>
+    <span class="text-sm text-slate-500">Workspace Optimization Standard</span>
+  </div>
+</div>\n`;
+      } else if (type === 'card') {
+        snippet = `\n<!-- Sleek Cards Deck -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 py-8 px-6 w-full">
+  <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition">
+    <span class="text-indigo-600 font-bold text-xs uppercase tracking-wider block mb-2">Category 1</span>
+    <h3 class="text-xl font-bold text-slate-900 mb-2">The Digital Horizon</h3>
+    <p class="text-slate-600 text-sm leading-relaxed">Seamlessly integrates custom content, assets, and styles within an interactive responsive canvas system.</p>
+  </div>
+  <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition">
+    <span class="text-emerald-600 font-bold text-xs uppercase tracking-wider block mb-2">Category 2</span>
+    <h3 class="text-xl font-bold text-slate-900 mb-2">Modern Architectures</h3>
+    <p class="text-slate-600 text-sm leading-relaxed">Dynamic state configurations enable seamless single-file deployment and rapid responsive exports.</p>
+  </div>
+</div>\n`;
+      } else if (type === 'contact') {
+        snippet = `\n<!-- Standard Lead Form -->
+<div class="bg-slate-50 p-6 rounded-xl border border-slate-200 py-8 px-6 max-w-lg mx-auto w-full">
+  <h3 class="text-xl font-bold text-slate-900 mb-2 text-center">Inquire Information</h3>
+  <p class="text-slate-500 text-xs mb-4 text-center">Complete your details to learn about global styling integrations.</p>
+  <form class="space-y-3" onsubmit="event.preventDefault(); alert('Lead recorded!');">
+    <input type="text" placeholder="Name" class="w-full p-2 border border-slate-300 rounded text-sm focus:outline-none focus:border-indigo-500" required>
+    <input type="email" placeholder="Email" class="w-full p-2 border border-slate-300 rounded text-sm focus:outline-none focus:border-indigo-500" required>
+    <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold py-2 rounded transition">Submit</button>
+  </form>
+</div>\n`;
+      }
+
+      insertHtmlAtCursor(snippet);
+    }
+
+    // --- AUTO PREVIEW ENGINE ---
+    function updatePreview() {
+      const activePage = state.pages.find(p => p.id === state.currentEditingPageId);
+      if (!activePage) return;
+
+      const iframe = document.getElementById('livePreviewIframe');
+      const compiledHTML = compilePageContent(activePage);
+
+      const blob = new Blob([compiledHTML], { type: 'text/html' });
+      iframe.src = URL.createObjectURL(blob);
+
+      iframe.onload = () => {
+        const iframeWindow = iframe.contentWindow;
+        if (!iframeWindow) return;
+
+        iframeWindow.document.addEventListener('click', (e) => {
+          const anchor = e.target.closest('a');
+          if (anchor) {
+            const href = anchor.getAttribute('href');
+            // Category-Only menus and external links are programmatically handled
+            if (href === '#' || href === 'javascript:void(0)') {
+              e.preventDefault();
+              return;
+            }
+            if (href && href.endsWith('.html')) {
+              const targetSlug = href.replace('.html', '');
+              const targetPage = state.pages.find(p => p.slug === targetSlug);
+              
+              if (targetPage) {
+                e.preventDefault();
+                selectPage(targetPage.id);
+              }
+            }
+          }
+        });
+      };
+    }
+
+    function compilePageContent(page) {
+      const settings = state.globalSettings;
+      
+      // Establish default dynamic nav background configurations
+      let navBgStyle = "background-color: #1e293b;";
+      let navTextColor = "color: #f1f5f9;";
+      let navActiveStyle = "background-color: #0ea5e9; color: #ffffff; font-weight: 600;";
+      let dropdownBgStyle = "background-color: #1e293b; border-color: #475569;";
+      let bodyBgClass = "bg-slate-50 text-slate-900";
+
+      // 1. Process custom color overrides if activated
+      if (settings.useCustomColors) {
+        navBgStyle = `background-color: ${settings.navColorBg}; border-color: rgba(255,255,255,0.1);`;
+        navTextColor = `color: ${settings.navColorText};`;
+        navActiveStyle = `background-color: ${settings.navColorActive}; color: #ffffff; font-weight: 600;`;
+        dropdownBgStyle = `background-color: ${settings.navColorBg}; border-color: rgba(255,255,255,0.1);`;
+      } else {
+        // Evaluate default classic selection systems
+        if (settings.navStyle === 'white') {
+          navBgStyle = "background-color: #ffffff; border-color: #e2e8f0; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);";
+          navTextColor = "color: #475569;";
+          navActiveStyle = "background-color: #f1f5f9; color: #0f172a; font-weight: 600;";
+          dropdownBgStyle = "background-color: #ffffff; border-color: #e2e8f0;";
+        } else if (settings.navStyle === 'accent') {
+          navBgStyle = `background-color: ${settings.accentColor}; border-color: rgba(255,255,255,0.15);`;
+          navTextColor = "color: rgba(255,255,255,0.95);";
+          navActiveStyle = "background-color: rgba(255,255,255,0.2); color: #ffffff; font-weight: 600;";
+          dropdownBgStyle = `background-color: ${settings.accentColor}; border-color: rgba(255,255,255,0.15);`;
+        }
+      }
+
+      const visiblePages = state.pages.filter(p => !p.hidden);
+      const topLevelVisible = visiblePages.filter(p => !p.parentId);
+
+      let navItemsHtml = '';
+      topLevelVisible.forEach(p => {
+        const subpages = visiblePages.filter(sub => sub.parentId === p.id);
+        const isActive = p.id === page.id || subpages.some(sub => sub.id === page.id);
+
+        if (subpages.length > 0 || p.type === 'category') {
+          // Render category parent dropdown trigger
+          let triggerUrl = "javascript:void(0)";
+          if (p.type === 'link') triggerUrl = p.linkUrl;
+          else if (p.type === 'normal') triggerUrl = `${p.slug}.html`;
+          else if (p.type === 'embed') triggerUrl = `${p.slug}.html`;
+
+          navItemsHtml += `
+            <div class="relative group dropdown-container" style="display: inline-block;">
+              <button class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition cursor-pointer" style="${isActive ? navActiveStyle : navTextColor}">
+                ${p.title} <i class="fa-solid fa-chevron-down text-[10px] opacity-80 group-hover:rotate-180 transition-transform"></i>
+              </button>
+              <div class="absolute left-0 mt-1 w-48 border rounded-lg shadow-xl opacity-0 scale-95 invisible group-hover:opacity-100 group-hover:scale-100 group-hover:visible transition-all duration-150 z-50 p-1" style="${dropdownBgStyle}">
+                ${subpages.map(sub => `
+                  <a href="${sub.type === 'link' ? sub.linkUrl : sub.slug + '.html'}" 
+                     class="block px-3 py-2 text-xs rounded-md transition hover:bg-slate-700/20"
+                     style="${sub.id === page.id ? 'background-color: rgba(255,255,255,0.15); font-weight: bold; color: inherit;' : 'color: inherit;'}"
+                     ${sub.type === 'link' ? 'target="_blank"' : ''}>
+                    ${sub.title}
+                  </a>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          navItemsHtml += `
+            <a href="${p.type === 'link' ? p.linkUrl : p.slug + '.html'}" 
+               class="px-3 py-2 rounded-lg text-sm font-medium transition"
+               style="${isActive ? navActiveStyle : navTextColor}"
+               ${p.type === 'link' ? 'target="_blank"' : ''}>
+              ${p.title}
+            </a>
+          `;
+        }
+      });
+
+      // Brand logo logic to support displaying both image AND text simultaneously
+      const logoHtml = `
+        <div class="flex items-center gap-2">
+          ${settings.logoUrl 
+            ? `<img src="${settings.logoUrl}" alt="Logo" class="h-8 max-w-[120px] object-contain">` 
+            : `<i class="fa-solid fa-square-rss text-xl" style="color: ${settings.accentColor}"></i>`
+          }
+          ${(!settings.logoUrl || settings.showBrandTextWithLogo) 
+            ? `<span class="font-extrabold text-lg tracking-tight transition-colors" style="color: ${settings.accentColor}">${settings.brandName}</span>` 
+            : ''
+          }
+        </div>
+      `;
+
+      // Define page-wrapper styling rules (Page-Level custom alignment overrides!)
+      let contentWrapperOpen = '';
+      let contentWrapperClose = '';
+      const alignSetting = page.contentAlignment || settings.contentAlignment || 'full';
+      if (alignSetting === 'centered') {
+        contentWrapperOpen = '<div class="max-w-6xl mx-auto px-6 py-8 w-full">';
+        contentWrapperClose = '</div>';
+      } else if (alignSetting === 'left') {
+        contentWrapperOpen = '<div class="max-w-6xl mr-auto ml-0 px-6 py-8 w-full">';
+        contentWrapperClose = '</div>';
+      } else if (alignSetting === 'right') {
+        contentWrapperOpen = '<div class="max-w-6xl ml-auto mr-0 px-6 py-8 w-full">';
+        contentWrapperClose = '</div>';
+      }
+
+      // Structure Layout templates
+      let bodyLayout = '';
+      if (settings.navPosition === 'top') {
+        bodyLayout = `
+          <div class="min-h-screen flex flex-col">
+            <nav class="border-b px-6 py-3.5 flex items-center justify-between shrink-0 relative z-40" style="${navBgStyle}">
+              <a href="index.html" class="flex items-center">
+                ${logoHtml}
+              </a>
+              <div class="hidden md:flex items-center space-x-2">
+                ${navItemsHtml}
+              </div>
+              <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="md:hidden p-1 text-slate-400 hover:text-white">
+                <i class="fa-solid fa-bars text-xl"></i>
+              </button>
+              <div id="mobile-menu" class="hidden absolute top-full left-0 right-0 bg-slate-800 border-b border-slate-700 p-4 flex flex-col space-y-2 z-50 md:hidden">
+                ${visiblePages.map(p => `
+                  <a href="${p.type === 'link' ? p.linkUrl : (p.type === 'category' ? '#' : p.slug + '.html')}" 
+                     class="block px-3 py-2 rounded text-sm text-slate-300 hover:bg-slate-700"
+                     ${p.type === 'link' ? 'target="_blank"' : ''}>
+                    ${p.parentId ? '↳ ' : ''}${p.title}
+                  </a>
+                `).join('')}
+              </div>
+            </nav>
+            <main class="flex-1">
+              ${page.type === 'embed' ? `<iframe src="${page.embedUrl || 'https://wikipedia.org'}" class="w-full h-[calc(100vh-65px)] border-0"></iframe>` : `${contentWrapperOpen}${page.html}${contentWrapperClose}`}
+            </main>
+          </div>
+        `;
+      } else {
+        bodyLayout = `
+          <div class="min-h-screen flex flex-col md:flex-row">
+            <aside class="w-full md:w-64 border-r flex flex-col shrink-0 relative z-40" style="${navBgStyle}">
+              <div class="p-6 border-b border-white/10 flex items-center justify-between">
+                <a href="index.html" class="flex items-center">
+                  ${logoHtml}
+                </a>
+                <button onclick="document.getElementById('side-mobile-menu').classList.toggle('hidden')" class="md:hidden p-1 text-slate-400">
+                  <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+              </div>
+              <div id="side-mobile-menu" class="hidden md:flex flex-col p-4 space-y-1.5 flex-1">
+                ${topLevelVisible.map(p => {
+                  const subpages = visiblePages.filter(sub => sub.parentId === p.id);
+                  const isActive = p.id === page.id || subpages.some(sub => sub.id === page.id);
+                  
+                  let itemHtml = `
+                    <a href="${p.type === 'link' ? p.linkUrl : (p.type === 'category' ? '#' : p.slug + '.html')}" 
+                       class="flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition"
+                       style="${isActive ? navActiveStyle : navTextColor}"
+                       ${p.type === 'link' ? 'target="_blank"' : ''}>
+                      <span>${p.title}</span>
+                    </a>
+                  `;
+
+                  if (subpages.length > 0) {
+                    itemHtml += `
+                      <div class="pl-4 py-1 space-y-1">
+                        ${subpages.map(sub => `
+                          <a href="${sub.type === 'link' ? sub.linkUrl : sub.slug + '.html'}" 
+                             class="block px-3 py-1.5 text-xs rounded-md transition"
+                             style="${sub.id === page.id ? 'background-color: rgba(255,255,255,0.15); font-weight: bold;' : ''}"
+                             ${sub.type === 'link' ? 'target="_blank"' : ''}>
+                            ${sub.title}
+                          </a>
+                        `).join('')}
+                      </div>
+                    `;
+                  }
+                  return itemHtml;
+                }).join('')}
+              </div>
+            </aside>
+            <main class="flex-1 bg-white">
+              ${page.type === 'embed' ? `<iframe src="${page.embedUrl || 'https://wikipedia.org'}" class="w-full h-screen border-0"></iframe>` : `${contentWrapperOpen}${page.html}${contentWrapperClose}`}
+            </main>
+          </div>
+        `;
+      }
+
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${page.title} - ${settings.brandName}</title>
+  <link class="page-favicon-tag" rel="icon" type="image/svg+xml" href="${settings.favicon}">
+  ${settings.customHead}
+  <style>
+    body {
+      font-family: ${settings.fontFamily};
+    }
+    :root {
+      --accent-theme: ${settings.accentColor};
+    }
+    ${page.css || ''}
+  </style>
+</head>
+<body class="${bodyBgClass}">
+  ${bodyLayout}
+  <script>
+    try {
+      ${page.js || ''}
+    } catch (err) {
+      console.error("Custom Javascript Engine Execution Error on Page: ${page.title}", err);
+    }
+  <\/script>
+</body>
+</html>`;
+    }
+
+    // Decoupled preview implementation using dynamic window writing
+    function previewInAboutBlank() {
+      const activePage = state.pages.find(p => p.id === state.currentEditingPageId);
+      if (!activePage) return;
+
+      const compiledHTML = compilePageContent(activePage);
+      const newWindow = window.open('about:blank', '_blank');
+
+      if (newWindow) {
+        newWindow.document.write(compiledHTML);
+        newWindow.document.close();
+
+        setTimeout(() => {
+          setupNewWindowNavigation(newWindow);
+        }, 120);
+      } else {
+        showAlert("Popup Blocked!", "Please permit popup settings to enable standard external pop-out sandbox testing.");
+      }
+    }
+
+    function setupNewWindowNavigation(win) {
+      try {
+        win.document.addEventListener('click', (e) => {
+          const anchor = e.target.closest('a');
+          if (anchor) {
+            const href = anchor.getAttribute('href');
+            if (href === '#' || href === 'javascript:void(0)') {
+              e.preventDefault();
+              return;
+            }
+            if (href && href.endsWith('.html')) {
+              const targetSlug = href.replace('.html', '');
+              const targetPage = state.pages.find(p => p.slug === targetSlug);
+
+              if (targetPage) {
+                e.preventDefault();
+                const targetHtml = compilePageContent(targetPage);
+                win.document.open();
+                win.document.write(targetHtml);
+                win.document.close();
+
+                setTimeout(() => {
+                  setupNewWindowNavigation(win);
+                }, 120);
+              }
+            }
+          }
+        });
+      } catch (err) {
+        console.warn("Cross-origin boundaries blocks programmatic event intercepts on detached tab.", err);
+      }
+    }
+
+    // --- AUTO-MATCH LOGO COLOR HELPER ---
+    function matchNavbarToAccentColor() {
+      const accent = document.getElementById('globalAccentColor').value;
+      document.getElementById('navColorBg').value = accent;
+      
+      const r = parseInt(accent.substr(1, 2), 16);
+      const g = parseInt(accent.substr(3, 2), 16);
+      const b = parseInt(accent.substr(5, 2), 16);
+      const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+      
+      const optimalTextColor = (yiq >= 128) ? "#0f172a" : "#f8fafc";
+      const optimalActiveBg = (yiq >= 128) ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.2)";
+      
+      document.getElementById('navColorText').value = optimalTextColor;
+      document.getElementById('navColorActive').value = optimalActiveBg;
+      document.getElementById('useCustomColors').checked = true;
+
+      showAlert("Ecosystem Synced!", "We matched the navigation bars with your logo accent hex color and automatically balanced font legibility contrasts.");
+    }
+
+    // --- VIEWPORT MANAGING ---
+    function setViewport(size) {
+      state.previewViewport = size;
+      const wrapper = document.getElementById('previewFrameWrapper');
+      
+      wrapper.className = "bg-white rounded-lg shadow-2xl transition-all duration-300 overflow-hidden relative";
+      
+      ['desktop', 'tablet', 'mobile'].forEach(s => {
+        const btn = document.getElementById(`vp-${s}`);
+        if (s === size) {
+          btn.classList.add('bg-slate-700', 'text-white');
+          btn.classList.remove('text-slate-400');
+        } else {
+          btn.classList.remove('bg-slate-700', 'text-white');
+          btn.classList.add('text-slate-400');
+        }
+      });
+
+      if (size === 'desktop') {
+        wrapper.style.width = '100%';
+        wrapper.style.height = '100%';
+      } else if (size === 'tablet') {
+        wrapper.style.width = '768px';
+        wrapper.style.height = '95%';
+      } else if (size === 'mobile') {
+        wrapper.style.width = '375px';
+        wrapper.style.height = '90%';
+      }
+    }
+
+    // --- GLOBAL LAYOUT MODAL MODES ---
+    function openGlobalSettings() {
+      const modal = document.getElementById('modalGlobalSettings');
+      const settings = state.globalSettings;
+
+      document.getElementById('globalBrandName').value = settings.brandName || '';
+      document.getElementById('globalLogoUrl').value = settings.logoUrl || '';
+      document.getElementById('globalFavicon').value = settings.favicon || '';
+      document.getElementById('globalShowBrandTextWithLogo').checked = settings.showBrandTextWithLogo !== false;
+      document.getElementById('globalAccentColor').value = settings.accentColor || '#0ea5e9';
+      document.getElementById('accentColorHex').innerText = settings.accentColor || '#0ea5e9';
+      document.getElementById('globalNavStyle').value = settings.navStyle || 'slate';
+      document.getElementById('globalFont').value = settings.fontFamily || 'system-ui, sans-serif';
+      document.getElementById('globalHead').value = settings.customHead || '';
+      document.getElementById('globalContentAlignment').value = settings.contentAlignment || 'full';
+
+      // Color picker setups
+      document.getElementById('navColorBg').value = settings.navColorBg || "#1e293b";
+      document.getElementById('navColorText').value = settings.navColorText || "#f1f5f9";
+      document.getElementById('navColorActive').value = settings.navColorActive || "#0ea5e9";
+      document.getElementById('useCustomColors').checked = settings.useCustomColors || false;
+
+      const radios = document.getElementsByName('globalNavPosition');
+      radios.forEach(r => {
+        if (r.value === settings.navPosition) {
+          r.checked = true;
+        }
+      });
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeGlobalSettings() {
+      document.getElementById('modalGlobalSettings').classList.add('hidden');
+    }
+
+    function saveGlobalSettings() {
+      const settings = state.globalSettings;
+
+      settings.brandName = document.getElementById('globalBrandName').value;
+      settings.logoUrl = document.getElementById('globalLogoUrl').value;
+      settings.favicon = document.getElementById('globalFavicon').value;
+      settings.showBrandTextWithLogo = document.getElementById('globalShowBrandTextWithLogo').checked;
+      settings.accentColor = document.getElementById('globalAccentColor').value;
+      settings.navStyle = document.getElementById('globalNavStyle').value;
+      settings.fontFamily = document.getElementById('globalFont').value;
+      settings.customHead = document.getElementById('globalHead').value;
+      settings.contentAlignment = document.getElementById('globalContentAlignment').value;
+
+      // Color pickers values
+      settings.navColorBg = document.getElementById('navColorBg').value;
+      settings.navColorText = document.getElementById('navColorText').value;
+      settings.navColorActive = document.getElementById('navColorActive').value;
+      settings.useCustomColors = document.getElementById('useCustomColors').checked;
+
+      const radios = document.getElementsByName('globalNavPosition');
+      radios.forEach(r => {
+        if (r.checked) {
+          settings.navPosition = r.value;
+        }
+      });
+
+      saveState();
+      closeGlobalSettings();
+      showAlert("Configuration updated successfully!", "All visual layouts and synced navigation bars have been instantly updated.");
+      updatePreview();
+    }
+
+    // --- ADD / EDIT PAGES HANDLERS ---
+    function openNewPageModal() {
+      document.getElementById('pageModalTitle').innerHTML = '<i class="fa-solid fa-plus text-brand-500"></i> Add New Page';
+      document.getElementById('pageConfigId').value = '';
+      document.getElementById('pageConfigTitle').value = '';
+      document.getElementById('pageConfigSlug').value = '';
+      document.getElementById('pageConfigType').value = 'normal';
+      document.getElementById('pageConfigAlignment').value = 'full';
+      document.getElementById('pageConfigParent').value = '';
+      document.getElementById('pageConfigUrl').value = '';
+      document.getElementById('pageConfigHidden').checked = false;
+
+      document.getElementById('pageConfigDeleteBtn').classList.add('hidden');
+
+      populateParentSelector("");
+      togglePageTypeConfig();
+
+      document.getElementById('modalPageConfig').classList.remove('hidden');
+    }
+
+    function openEditPageModal(pageId) {
+      const page = state.pages.find(p => p.id === pageId);
+      if (!page) return;
+
+      document.getElementById('pageModalTitle').innerHTML = '<i class="fa-solid fa-cog text-brand-500"></i> Page Configuration';
+      document.getElementById('pageConfigId').value = page.id;
+      document.getElementById('pageConfigTitle').value = page.title;
+      document.getElementById('pageConfigSlug').value = page.slug;
+      document.getElementById('pageConfigType').value = page.type;
+      document.getElementById('pageConfigAlignment').value = page.contentAlignment || 'full';
+      document.getElementById('pageConfigParent').value = page.parentId || '';
+      document.getElementById('pageConfigHidden').checked = page.hidden || false;
+
+      if (page.type === 'embed') {
+        document.getElementById('pageConfigUrl').value = page.embedUrl || '';
+      } else if (page.type === 'link') {
+        document.getElementById('pageConfigUrl').value = page.linkUrl || '';
+      } else {
+        document.getElementById('pageConfigUrl').value = '';
+      }
+
+      const delBtn = document.getElementById('pageConfigDeleteBtn');
+      if (page.id === 'home-page') {
+        delBtn.classList.add('hidden');
+      } else {
+        delBtn.classList.remove('hidden');
+      }
+
+      populateParentSelector(page.id);
+      togglePageTypeConfig();
+
+      document.getElementById('modalPageConfig').classList.remove('hidden');
+    }
+
+    function closePageModal() {
+      document.getElementById('modalPageConfig').classList.add('hidden');
+    }
+
+    function populateParentSelector(excludePageId) {
+      const select = document.getElementById('pageConfigParent');
+      select.innerHTML = '<option value="">None (Top-Level Page)</option>';
+
+      // Exclude pages that are children to prevent circular issues
+      const potentialParents = state.pages.filter(p => p.id !== excludePageId);
+      potentialParents.forEach(p => {
+        select.innerHTML += `<option value="${p.id}">${p.title}</option>`;
+      });
+    }
+
+    function autoGenerateSlug() {
+      const title = document.getElementById('pageConfigTitle').value;
+      const slugInput = document.getElementById('pageConfigSlug');
+      
+      const generated = title.toLowerCase().trim()
+        .replace(/[^a-z0-9 -]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-');
+
+      slugInput.value = generated;
+    }
+
+    function togglePageTypeConfig() {
+      const type = document.getElementById('pageConfigType').value;
+      const urlGroup = document.getElementById('pageConfigUrlGroup');
+      const urlLabel = document.getElementById('pageConfigUrlLabel');
+      const alignmentGroup = document.getElementById('pageConfigAlignmentGroup');
+
+      if (type === 'normal') {
+        urlGroup.classList.add('hidden');
+        alignmentGroup.classList.remove('hidden');
+      } else if (type === 'category') {
+        urlGroup.classList.add('hidden');
+        alignmentGroup.classList.add('hidden');
+      } else {
+        urlGroup.classList.remove('hidden');
+        alignmentGroup.classList.add('hidden');
+        if (type === 'embed') {
+          urlLabel.innerText = "Embed Destination URL (HTTPS required)";
+        } else {
+          urlLabel.innerText = "Redirect Action URL Address";
+        }
+      }
+    }
+
+    function savePageConfiguration() {
+      const id = document.getElementById('pageConfigId').value;
+      const title = document.getElementById('pageConfigTitle').value.trim();
+      let slug = document.getElementById('pageConfigSlug').value.trim();
+      const type = document.getElementById('pageConfigType').value;
+      const alignment = document.getElementById('pageConfigAlignment').value;
+      const parentId = document.getElementById('pageConfigParent').value;
+      const urlVal = document.getElementById('pageConfigUrl').value.trim();
+      const isHidden = document.getElementById('pageConfigHidden').checked;
+
+      if (!title) {
+        showAlert("Title Required", "A page title is required to compile routes correctly.");
+        return;
+      }
+      if (!slug) {
+        slug = "untitled-page";
+      }
+
+      if (!id) {
+        const newId = 'page-' + Date.now();
+        const newPage = {
+          id: newId,
+          title: title,
+          slug: slug,
+          parentId: parentId,
+          type: type,
+          contentAlignment: alignment,
+          html: `<section class="py-16 px-6 max-w-4xl mx-auto text-center space-y-4">\n  <h1 class="text-3xl font-extrabold text-slate-900">${title}</h1>\n  <p class="text-slate-500">Edit this HTML block from the editor workspace.</p>\n</section>`,
+          css: '',
+          js: '',
+          embedUrl: type === 'embed' ? urlVal : '',
+          linkUrl: type === 'link' ? urlVal : '',
+          hidden: isHidden
+        };
+
+        state.pages.push(newPage);
+        state.currentEditingPageId = newId;
+        showAlert("New page created!", `"${title}" has been successfully appended to the project navigation map.`);
+      } else {
+        const page = state.pages.find(p => p.id === id);
+        if (page) {
+          page.title = title;
+          page.slug = slug;
+          page.parentId = parentId;
+          page.type = type;
+          page.contentAlignment = alignment;
+          page.hidden = isHidden;
+
+          if (type === 'embed') {
+            page.embedUrl = urlVal;
+          } else if (type === 'link') {
+            page.linkUrl = urlVal;
+          }
+
+          showAlert("Page properties synced!", `"${title}" properties updated.`);
+        }
+      }
+
+      saveState();
+      closePageModal();
+      selectPage(state.currentEditingPageId);
+      renderPagesList();
+      updatePreview();
+    }
+
+    function deleteCurrentPage() {
+      const id = document.getElementById('pageConfigId').value;
+      if (!id || id === 'home-page') return;
+
+      const idx = state.pages.findIndex(p => p.id === id);
+      if (idx !== -1) {
+        const deletedTitle = state.pages[idx].title;
+        
+        state.pages.forEach(p => {
+          if (p.parentId === id) p.parentId = '';
+        });
+
+        state.pages.splice(idx, 1);
+        state.currentEditingPageId = 'home-page';
+        
+        saveState();
+        closePageModal();
+        selectPage(state.currentEditingPageId);
+        renderPagesList();
+        updatePreview();
+        showAlert("Page removed", `"${deletedTitle}" has been permanently purged from compilation maps.`);
+      }
+    }
+
+    // --- ZIP IMPORTER / EXPORTER (COMPILER) ---
+    async function exportSiteAsZip() {
+      const zip = new JSZip();
+      
+      const projectStateStr = JSON.stringify(state, null, 2);
+      zip.file("sitemaker-project.json", projectStateStr);
+
+      state.pages.forEach(page => {
+        // Exclude category folders from rendering independent static files as they have no document body
+        if (page.type !== 'category') {
+          const compiledHtmlStr = compilePageContent(page);
+          zip.file(`${page.slug}.html`, compiledHtmlStr);
+        }
+      });
+
+      const readmeText = `========================================================================
+                      SITE MAKER EXPORT BUNDLE
+========================================================================
+
+Congratulations! You have exported your responsive static website bundle.
+
+FILES BUNDLED IN ZIP:
+1. Dynamic page HTML documents (e.g. index.html, about.html, etc.)
+2. "sitemaker-project.json" - This stores your actual dynamic Site Maker configurations.
+
+HOW TO DEPLOY/HOST:
+Simply upload all exported ".html" files onto any hosting provider (e.g., Netlify, Vercel, GitHub Pages, or any traditional Apache/Nginx static directory).
+
+HOW TO RESUME EDITING:
+1. Open the Site Maker tool.
+2. Click "Import ZIP" in the top header action panel.
+3. Select this ZIP file.
+4. Your layout designs, pages hierarchy, CSS, and JS properties will instantly restore!`;
+
+      zip.file("README_DEPLOY_MANUAL.txt", readmeText);
+
+      try {
+        const contentBlob = await zip.generateAsync({ type: "blob" });
+        const downloadUrl = URL.createObjectURL(contentBlob);
+        
+        const anchor = document.createElement("a");
+        anchor.href = downloadUrl;
+        anchor.download = `${state.globalSettings.brandName.toLowerCase().replace(/\s+/g, '-')}-website-export.zip`;
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+
+        showAlert("Website ZIP Exported!", "Your host-ready bundle containing individual compiled pages and system restoration file is ready!");
+      } catch (err) {
+        console.error("Critical Failure Compiling ZIP bundle", err);
+        showAlert("Export Failed", "Exporting failed. Please make sure browsers fully support JSZip actions.");
+      }
+    }
+
+    function triggerImport() {
+      document.getElementById('importZipFile').click();
+    }
+
+    function handleImportZip(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          const zip = await JSZip.loadAsync(e.target.result);
+          const configFile = zip.file("sitemaker-project.json");
+          if (!configFile) {
+            showAlert("Configuration Missing", "No configuration map ('sitemaker-project.json') found inside this ZIP.");
+            return;
+          }
+
+          const rawStateText = await configFile.async("string");
+          const importedState = JSON.parse(rawStateText);
+
+          if (importedState && importedState.pages && importedState.globalSettings) {
+            state = importedState;
+            saveState();
+            
+            renderPagesList();
+            selectPage(state.currentEditingPageId);
+            updatePreview();
+            applyWorkspaceCollapseState();
+
+            showAlert("Project State Restored!", `Import complete! Restored ${state.pages.length} pages along with global customized layouts.`);
+          }
+        } catch (err) {
+          console.error("Critical error reading import package", err);
+          showAlert("Import Error", "Corrupted ZIP upload. Could not decode configuration properties.");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // --- DEBUNCER PREVIEW UPDATE ---
+    let previewDebounceTimer;
+    function debounceUpdatePreview() {
+      clearTimeout(previewDebounceTimer);
+      previewDebounceTimer = setTimeout(updatePreview, 350);
+    }
+
+    // --- ALERT NOTIFICATION PANEL UI ---
+    function showAlert(title, message) {
+      document.getElementById('alertTitle').innerText = title;
+      document.getElementById('alertMessage').innerText = message;
+      document.getElementById('customAlertBox').classList.remove('hidden');
+    }
+
+    // Dismiss Alert
+    function closeAlert() {
+      document.getElementById('customAlertBox').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
